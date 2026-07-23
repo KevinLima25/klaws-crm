@@ -1,6 +1,10 @@
 # RECOVERY_PLAN.md
 ## Plano de Recuperação e Desenvolvimento — KLAWS CRM
 
+> **⚠️ OBSOLETO** — Este documento foi elaborado durante crise anterior e contém referências a
+> Telegram, agenda e sprints que não refletem o roadmap atual.
+> Consulte `.ai/ROADMAP_AUTONOMO.md` e `.ai/ARCHITECTURE.md`.
+
 **Baseado em:** Auditoria completa (.ai/reports/*.md) + ARCHITECTURE.md + CONTRACT.md
 **Data:** 2026-07-21
 **Versão:** 1.0

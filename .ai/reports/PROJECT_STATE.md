@@ -1,5 +1,7 @@
 # KLAWS CRM — PROJECT STATE
 
+> **⚠️ OBSOLETO** — Duplicata de `.ai/PROJECT_STATE.md`. Consulte o documento canônico.
+
 **Data:** 2026-07-21
 **Versão:** 1.0
 **Sprint Atual:** 0.2 (Análise/Planejamento)

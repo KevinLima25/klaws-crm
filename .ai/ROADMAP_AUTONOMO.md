@@ -9,17 +9,16 @@
 5. UX 2.2 — Central de Pendências — ✅ Concluído
 6. UX 2.3 — Review Gate da Fase 2 — ✅ Concluído
 7. UX 3.0 — Central de Atendimento — ✅ Concluído
-8. **UX 3.1 — Perfil Operacional do Cliente** ← Atual
-9. **UX 3.2 — Review Gate da Fase 3**
-10. INFRA 3.3 — Migração Controlada da Infraestrutura Docker — ✅ Concluído
+8. INFRA 3.3 — Migração Controlada da Infraestrutura Docker — ✅ Concluído
+9. **UX 3.1 — Perfil Operacional do Cliente**
+10. **UX 3.2 — Review Gate da Fase 3**
 11. **INFRA 3.4 — Auditoria e Review Gate da Infraestrutura**
-12. **Aguardar autorização para UX 4.x**
+12. **Sprint 3.2 — Consolidação da Documentação** ← Atual
+13. **Aguardar autorização para Sprint 4.x**
 
-## Fase 4 — Prevista (após autorização)
+## Sprint 4.0 — Communication Module (previsto, após autorização)
 
-Itens da Fase 4 serão definidos no Review Gate INFRA 3.4.
-
-Escopo estimado:
+Escopo:
 - Fluxo de atendimento com IA (triagem + fila)
 - WhatsApp Oficial (fila)
 - WhatsApp Individual
@@ -30,7 +29,6 @@ Escopo estimado:
 - Timeline para Líder+
 - Isolamento de dados entre funcionários
 - SUPER ADMIN
-- Arquitetura monocliente (Cartão de Todos Campinas Sul)
 
 O próximo sprint só começa quando o atual tiver:
 - escopo implementado;

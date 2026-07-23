@@ -2,13 +2,13 @@
 
 **Data:** 2026-07-23
 **Versão:** 3.2
-**Sprint Atual:** UX 3.1 — Perfil Operacional do Cliente
+**Sprint Atual:** Sprint 3.2 — Consolidação da Documentação
 **Quality Gate:** ⏳ Pendente
 **Release:** v0.3.0-alpha
-**Commit:** `e66dadb` (infraestrutura + docs)
+**Commit:** `226bb33` (docs: arquitetura + contrato)
 **Branch:** `master`
 **Infraestrutura:** ✅ Migrada — INFRA 3.3 concluído
-**Status:** INFRA 3.3 concluído. Documentação de arquitetura atualizada com novo modelo de permissões, cargos, comunicação e SLA. INFRA 3.4 pendente. UX 3.1 pendente.
+**Status:** Sprint 3.2 concluído — documentação consolidada, arquitetura congelada. INFRA 3.3 concluído. INFRA 3.4 pendente. UX 3.1 pendente. Próximo: Sprint 4.0 — Communication Module.
 
 ---
 
@@ -139,13 +139,9 @@
 | Processamento fila | ❌ Não implementado | Sprint futuro |
 | Dashboard de conciliação | ❌ Não implementado | Sprint futuro |
 
-### Telegram — 🟡 20%
+### Telegram — ⚪ Obsoleto (removido da arquitetura)
 
-| Item | Status | Obs |
-|---|---|---|
-| Workflow | ❌ Inativo | UH5kg99biTCqPZ1F |
-| Bot Token | ❌ Não verificado | — |
-| Integração funcional | ❌ Não existe | — |
+Workflow `UH5kg99biTCqPZ1F` (Agente_Agendamento) permanece inativo no n8n. Sem previsão de reativação. Telegram não faz mais parte da arquitetura ativa do KLAWS CRM (consolidado em Sprint 3.2).
 
 ### DevOps/Docker — 🟡 70%
 
@@ -715,9 +711,37 @@ Microserviço HTTP independente que recebe base64Image, salva em /tmp/, executa 
 6. **Sem healthchecks** — nenhum container monitorado
 
 ### Pendências
-- [ ] Migrar bind mounts para `C:\KLAWS\infrastructure`
-- [ ] Unificar redes
-- [ ] Validar comunicação CRM → n8n → OCR → WAHA
-- [ ] Exportar workflows n8n
-- [ ] Criar documentação de operação (LOCAL_DEVELOPMENT.md)
+- [x] Migrar bind mounts para `C:\KLAWS\infrastructure`
+- [x] Unificar redes
+- [x] Validar comunicação CRM → n8n → OCR → WAHA
+- [x] Exportar workflows n8n
+- [x] Criar documentação de operação (LOCAL_DEVELOPMENT.md)
 - [ ] INFRA 3.4 — Auditoria e Review Gate
+
+---
+
+## Sprint 3.2 — Consolidação da Documentação (2026-07-23)
+
+**Objetivo:** Consolidar toda a documentação do projeto, eliminar inconsistências e congelar a arquitetura v1.
+
+### Documentos alterados
+
+| Documento | Ação |
+|-----------|------|
+| `STATUS.md` (raiz) | Reescreito com estado real dos módulos, infraestrutura Docker, histórico de sprints |
+| `README.md` (raiz) | Stack sem "chatbot Gemini"; fluxo de atendimento IA (triagem → fila → handoff); roadmap unificado |
+| `TODO_NEXT.md` (raiz) | Prioridades reais: Sprint 3.2 atual + Sprint 4.0 Communication Module |
+| `.ai/ARCHITECTURE.md` | Seção IA — REGRAS RESTRITIVAS; Telegram removido dos DOMÍNIOS; cargos com IDs numéricos |
+| `.ai/CONTRACT.md` | Cargos atualizados com IDs numéricos |
+| `.ai/PROJECT_STATE.md` | Sprint atual corrigido para 3.2; status atualizado; Telegram marcado como obsoleto |
+| `.ai/ROADMAP_AUTONOMO.md` | Sprint 3.2 como atual; Sprint 4.0 definido como Communication Module |
+| `.ai/sprints/ORDEM_DE_EXECUCAO.md` | Sprint 3.2 adicionado à ordem de execução |
+| `.ai/reports/CHANGELOG.md` | Adicionada entrada Sprint 3.2 detalhada |
+| `.ai/reports/IMPLEMENTATION_QUEUE.md` | Marcado OBSOLETO |
+| `.ai/reports/RECOVERY_PLAN.md` | Marcado OBSOLETO |
+| `.ai/reports/PROJECT_STATE.md` | Marcado OBSOLETO (duplicata) |
+
+### Resultado
+- Documentação canônica: 7 documentos ativos e consistentes
+- Documentos obsoletos: 3 marcados
+- Arquitetura congelada: v1 funcional

@@ -1,5 +1,41 @@
 # CHANGELOG — KLAWS CRM
 
+## 2026-07-23 — Sprint 3.2 — Consolidação da Documentação
+
+### Documentos atualizados
+
+#### `STATUS.md` (raiz)
+- Reescrito com estado real de todos os módulos
+- Adicionadas seções: Frontend, Backend, Conciliação, OCR, n8n, Infraestrutura Docker, Comunicação (Fase 4)
+- Adicionado histórico de sprints e observações técnicas
+
+#### `README.md` (raiz)
+- Removida referência a "chatbot com IA" e "Gemini AI" como chatbot
+- Substituído por "IA (apenas triagem)"
+- Arquitetura reflete fluxo de atendimento atual (triagem → fila → handoff)
+- Roadmap unificado com sprints UX/INFRA corretos
+- Estrutura de pastas reflete diretório canônico `infrastructure/`
+- Removidos scripts legados sprint*.js do fluxo principal
+
+#### `TODO_NEXT.md` (raiz)
+- Substituído backlog antigo (Fase 2) por Sprint 3.2 atual e Sprint 4.0 planejado
+- Adicionado escopo detalhado do Communication Module
+
+#### `.ai/ARCHITECTURE.md`
+- Adicionada seção dedicada "IA — REGRAS RESTRITIVAS" (triagem exclusiva, sem consulta a sistemas)
+- Removido Telegram dos DOMÍNIOS
+- Cargos atualizados com IDs numéricos reais (11, 28, 30, 31, 40, 42, 46, 48, 50, 57)
+- Fluxo de comunicação reforçado com restrições absolutas
+
+#### `.ai/ROADMAP_AUTONOMO.md`
+- Sprint 3.2 marcado como atual
+- UX 3.1/3.2 movidos para após INFRA 3.3
+- Sprint 4.0 definido como "Communication Module"
+- Removido escopo de arquitetura da Fase 4 (já documentado em ARCHITECTURE.md)
+
+#### `CHANGELOG.md`
+- Adicionada entrada Sprint 3.2 com detalhamento por arquivo
+
 ## 2026-07-23 — Documentação de Arquitetura e Contrato
 
 ### Arquivos alterados

@@ -1,6 +1,6 @@
 # KLAWS CRM
 
-Plataforma de automação operacional com CRM web, chatbot com IA, OCR de comprovantes e integração WhatsApp.
+Plataforma de gestão operacional com CRM web, OCR de comprovantes, automação n8n, integração WhatsApp e comunicação com triagem por IA.
 
 ## Stack
 
@@ -9,20 +9,42 @@ Plataforma de automação operacional com CRM web, chatbot com IA, OCR de compro
 | Frontend | Next.js 16, React 19, Tailwind v4, shadcn/ui |
 | Autenticação | Supabase SSR |
 | Banco | Supabase (PostgreSQL) |
-| Orquestração | n8n v2.30.7 |
+| Orquestração | n8n |
 | OCR Local | Tesseract via microserviço HTTP (Alpine + Node.js) |
 | WhatsApp | WAHA (WWebJS) |
-| Chatbot | Gemini AI |
+| IA | Gemini (apenas triagem) |
 | Conteinerização | Docker Compose |
 
-## Arquitetura
+## Arquitetura — Fluxo de Atendimento
+
+```
+Cliente → WhatsApp/Web
+         ↓
+    IA faz triagem:
+      solicita CPF ou Matrícula
+      identifica setor
+      encaminha para fila do setor
+      informa posição na fila
+         ↓
+    Funcionário assume atendimento
+         ↓
+    IA deixa de responder
+```
+
+A IA **nunca** executa atendimento direto, nunca responde dúvidas e nunca realiza ações sem supervisão.
+
+- **WhatsApp Oficial:** atendimento por fila, conversas encerradas retornam para fila
+- **WhatsApp Individual:** cada funcionário com número próprio; Líder gerencia disponibilidade
+- **SLA:** contagem inicia após atribuição; 10 min sem resposta → alerta Líder
+
+### Automações Existentes
 
 ```
 Cliente → WhatsApp/Web → WAHA → n8n (Master Router)
                                       │
                        ┌──────────────┼──────────────┐
                        ▼              ▼              ▼
-                Agente Chat   Agente Comprovante   Agente OCR
+                CRM Chat      Agente Comprovante   OCR Service
                        │              │              │
                        ▼              ▼              ▼
                     Supabase ←── n8n ──→ OCR Service (Tesseract)
@@ -51,14 +73,14 @@ Cada agente é um workflow independente no n8n. O Master Router recebe todas as 
 │   ├── waha/                   # Sessões WhatsApp
 │   └── scripts/                # Scripts e backups
 ├── docker-compose.yml          # ⚠️ Depreciado — usar infrastructure/
-└── sprint*.js                  # Scripts de deploy e teste legados
+└── sprint*.js                  # ⚠️ Legado
 ```
 
 ## Como Instalar
 
 1. Clone o repositório:
    ```bash
-   git clone https://github.com/your-org/klaws-crm.git
+   git clone https://github.com/KevinLima25/klaws-crm.git
    cd klaws-crm
    ```
 
@@ -94,11 +116,15 @@ docker compose build --no-cache crm     # Reconstruir CRM
 docker compose up -d --force-recreate crm  # Atualizar CRM
 ```
 
-### Testes do Workflow
+### Desenvolvimento Local (CRM apenas, fora do Docker)
 
-```bash
-node sprint18_final.js    # Testa Agente_Comprovante com OCR
+```powershell
+cd C:\KLAWS\crm
+npm run dev
+# Acessar http://localhost:3000
 ```
+
+> O container CRM (porta 3001) deve estar parado para usar a porta 3000.
 
 ### Deploy de Workflow
 
@@ -114,8 +140,8 @@ Os scripts `sprint*.js` realizam deploy e testes dos workflows no n8n via API.
 | CRM Chat | WFCRM001chat01 | Chat web + WhatsApp, Master Router, detecção de comprovantes |
 | Agente Comprovante | WFCRM001comp01 | Recebe arquivos, valida, salva, executa OCR, responde |
 | WAHA Webhook | WgnQElkUjRP7f0J4 | Recebe mensagens WhatsApp e encaminha ao CRM Chat |
-| Agente Comprovante (OCR) | WFCRM001ocr01 | Desativado (possuía dependência de env vars) |
-| Agente Agendamento | UH5kg99biTCqPZ1F | Inativo (Telegram) |
+| Agente Comprovante (OCR) | WFCRM001ocr01 | ❌ Desativado (env vars) |
+| Agente Agendamento | UH5kg99biTCqPZ1F | ❌ Inativo (Telegram) |
 
 ### Pipeline do Agente Comprovante
 
@@ -131,14 +157,24 @@ Webhook → VALIDAR ARQUIVO → Valido? → TEM BINARIO? → Write Binary File
 
 ## Roadmap
 
-1. ✅ Sprint 1.5 — Master Router (roteamento por tipo de arquivo)
-2. ✅ Sprint 1.6 — Agente Comprovante (estrutura)
-3. ✅ Sprint 1.7 — Pipeline com hash e metadados
-4. ✅ Sprint 1.7R — Refatoração para nós nativos
-5. ✅ Sprint 1.8R — Integração binário CRM Chat → Comprovante
-6. ✅ Sprint 1.8 — OCR Local com Tesseract
-7. ✅ Sprint 1.9 — Estabilização (Migration 003, WAHA, backups)
-8. 🔜 Sprint 2 — Conciliação Bancária, Google Calendar
+### Concluído
+- ✅ UX 1.1 — Responsividade Mobile
+- ✅ UX 1.2 — Dashboard Inteligente
+- ✅ UX 2.0 — Timeline do Cliente
+- ✅ UX 2.1 — Touch Targets e Refinamentos Mobile
+- ✅ UX 2.2 — Central de Pendências
+- ✅ UX 2.3 — Review Gate Fase 2
+- ✅ UX 3.0 — Central de Atendimento
+- ✅ INFRA 3.3 — Migração Controlada da Infraestrutura Docker
+
+### Em Andamento
+- 🔄 Sprint 3.2 — Consolidação da Documentação
+
+### Planejado
+- 📝 UX 3.1 — Perfil Operacional do Cliente
+- 📝 UX 3.2 — Review Gate Fase 3
+- 📝 INFRA 3.4 — Auditoria e Review Gate da Infraestrutura
+- 📝 Sprint 4.0 — Communication Module
 
 ## Licença
 

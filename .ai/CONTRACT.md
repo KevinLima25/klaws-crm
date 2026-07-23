@@ -561,16 +561,18 @@ Não existem exceções por usuário.
 
 ## Mapeamento de Cargos
 
-| Cargo | Escopo |
-|-------|--------|
-| Gerente | GLOBAL |
-| Assistente Financeiro | GLOBAL |
-| Líder | SECTOR |
-| Coordenador | SECTOR |
-| Vendedor | SELF |
-| Auxiliar Cobrança | SELF |
-| Pós Venda | SELF |
-| Conciliador | SELF |
+| ID  | Cargo | Escopo |
+|-----|-------|--------|
+| 11  | Gerente | GLOBAL |
+| 31  | Assistente Financeiro | GLOBAL |
+| 40  | Líder de Vendas | SECTOR |
+| 42  | Líder de Cobrança | SECTOR |
+| 46  | Coordenador(a) de Vendas | SECTOR |
+| 48  | Auxiliar de Cobrança | SELF |
+| 50  | Pós-vendas | SELF |
+| 28  | Conciliador(a) | SELF |
+| 30  | Assessor(a) de Parcerias | SELF |
+| 57  | Assessor de Expansão de Parcerias | SELF |
 
 ## SUPER ADMIN
 

@@ -1,21 +1,36 @@
 # KLAWS CRM — Próximas Tarefas (Priorizadas)
 
-## ✅ Fase 2 Completa (UX 2.0 / 2.1 / 2.2)
+## 🔴 Sprint 3.2 — Consolidação da Documentação (Atual)
 
-- **UX 2.0 Timeline:** ✅ `/crm/clientes/timeline`
-- **UX 2.1 Touch Targets:** ✅ 44px em todos componentes
-- **UX 2.2 Central de Pendências:** ✅ API + página + sidebar
-- **Review Gate UX 2.3:** ✅ Correções executadas, aguardando autorização para Fase 3
+- [x] STATUS.md reescrito com estado real dos módulos
+- [x] README.md atualizado com arquitetura, fluxo e stack atuais
+- [x] TODO_NEXT.md reescrito com prioridades reais
+- [x] ARCHITECTURE.md consolidado com regras de IA, cargos (IDs), SUPER ADMIN
+- [x] ROADMAP_AUTONOMO.md atualizado com Sprint 3.2 e Sprint 4.0
+- [x] CHANGELOG.md populado com histórico
+- [x] Revisão cruzada final de todos os documentos
+- [x] Commit organizado
 
-## 🔴 Aguardando Autorização — UX 3.0 (Revisão de OCR e Documentos)
+## 🔴 Sprint 4.0 — Communication Module (Próximo, aguardando autorização)
 
-Não iniciar sem autorização explícita do usuário (UX_2.3.md, linha 49)
+Não iniciar sem autorização explícita do usuário.
+
+Escopo:
+- Fluxo de atendimento com IA (triagem + fila)
+- WhatsApp Oficial (fila) e Individual
+- SLA (10 min sem resposta → alerta)
+- Dashboard com regra de atualização validada
+- Permissões por cargo (SELF/SECTOR/GLOBAL/TECHNICAL_GLOBAL)
+- Histórico (Supabase + Google Drive)
+- Timeline para Líder+
+- Isolamento de dados entre funcionários
+- SUPER ADMIN
 
 ## 🟡 Backlog Técnico
 
-### 1. Autenticar WAHA Session
-### 2. Google Calendar OAuth redirect
-### 3. Timeline pagination (cursor pagination futuro)
-### 4. Mover Secrets para Docker Secrets
-### 5. Healthchecks nos containers
-### 6. Limpeza scripts debug da raiz
+1. Autenticar WAHA Session (scan QR code)
+2. Google Calendar OAuth redirect
+3. Timeline pagination (cursor pagination futuro)
+4. Mover Secrets para Docker Secrets
+5. Healthchecks adicionais nos containers
+6. Limpeza scripts debug legados da raiz (sprint*.js)

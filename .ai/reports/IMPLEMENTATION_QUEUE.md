@@ -1,6 +1,10 @@
 # IMPLEMENTATION_QUEUE.md
 ## Fila de Implementação — KLAWS CRM
 
+> **⚠️ OBSOLETO** — Este documento foi baseado em versão anterior da arquitetura e plano de recuperação.
+> A ordem de execução e escopos referenciados (Telegram, agenda, sprint 8) não refletem o roadmap atual.
+> Consulte `.ai/ROADMAP_AUTONOMO.md` e `.ai/ARCHITECTURE.md` para o planejamento vigente.
+
 **Baseado em:** RECOVERY_PLAN.md + ARCHITECTURE.md (regra: 1 domínio por Sprint)
 **Data:** 2026-07-21
 **Versão:** 1.0

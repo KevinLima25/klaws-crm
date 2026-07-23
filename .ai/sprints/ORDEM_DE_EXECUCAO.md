@@ -7,8 +7,9 @@
 5. **UX_3.1.md — Perfil Operacional do Cliente**
 6. **UX_3.2.md — Review Gate da Fase 3**
 7. INFRA_3.3.md — Migração Controlada da Infraestrutura Docker ✅
-8. **INFRA_3.4.md — Auditoria e Review Gate da Infraestrutura**
-9. **Aguardar confirmação expressa do usuário antes de qualquer UX 4.x**
+8. **Sprint_3.2.md — Consolidação da Documentação** 🔄 Atual
+9. **INFRA_3.4.md — Auditoria e Review Gate da Infraestrutura**
+10. **Aguardar confirmação expressa do usuário antes de qualquer Sprint 4.x**
 
 ## Regras
 - Não criar novos sprints automaticamente.

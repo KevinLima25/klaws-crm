@@ -1,6 +1,6 @@
 # KLAWS CRM
 ## ARCHITECTURE.md
-Versão: 1.0
+Versão: 3.2
 
 ---
 
@@ -18,7 +18,7 @@ Este documento representa a arquitetura oficial do sistema.
 
 # VISÃO GERAL
 
-O KLAWS CRM é uma plataforma de automação operacional composta por:
+O KLAWS CRM é uma plataforma de gestão operacional composta por:
 
 - CRM Web
 - n8n
@@ -28,8 +28,7 @@ O KLAWS CRM é uma plataforma de automação operacional composta por:
 - Playwright
 - MCP AntiGravity
 - WAHA
-- Telegram
-- IA (Gemini/OpenAI futuramente)
+- IA (Gemini — exclusivamente triagem)
 
 A arquitetura foi projetada para ser modular.
 
@@ -188,8 +187,6 @@ Google Drive
 ## Comunicação
 
 WhatsApp (WAHA)
-
-Telegram
 
 Chat Web
 
@@ -624,8 +621,6 @@ OCR
 
 WAHA
 
-Telegram
-
 Power BI
 
 ---
@@ -636,31 +631,32 @@ Nenhuma IA pode tomar decisões arquiteturais diferentes sem autorização expl�
 
 ---
 
-# COMUNICAÇÃO — FLUXO DE ATENDIMENTO
+# IA — REGRAS RESTRITIVAS
 
-A IA realiza exclusivamente triagem.
+A IA no KLAWS CRM possui função exclusiva e limitada.
 
-Fluxo:
+## Única função
 
-Cliente → Plataforma
-↓
-IA: solicita CPF ou Matrícula
-↓
-IA: identifica setor
-↓
-IA: encaminha para fila do setor
-↓
-IA: informa posição na fila
-↓
-Funcionário assume atendimento
-↓
-IA deixa de responder
+Triagem de atendimento:
 
-A IA nunca executa atendimento direto.
+1. solicitar CPF ou Matrícula do cliente
+2. identificar o setor responsável
+3. encaminhar para a fila do setor
+4. informar a posição na fila
+5. após funcionário assumir, a IA deixa de responder
 
-Nunca responde dúvidas.
+## Restrições absolutas
 
-Nunca realiza ações sem supervisão.
+- Nunca executa atendimento direto.
+- Nunca responde dúvidas sobre produtos, serviços, prazos, boletos.
+- Nunca consulta sistemas internos (banco, APIs, dashboards).
+- Nunca executa automações.
+- Nunca toma decisões sem supervisão humana.
+- Nunca modifica arquitetura, código, banco ou configurações.
+
+## Escopo
+
+Qualquer funcionalidade fora da triagem exige sprint dedicada e autorização explícita.
 
 ---
 
@@ -750,16 +746,18 @@ Não existem exceções por usuário.
 
 ## Cargos
 
-| Cargo | Escopo |
-|-------|--------|
-| Gerente | GLOBAL |
-| Assistente Financeiro | GLOBAL |
-| Líder | SECTOR |
-| Coordenador | SECTOR |
-| Vendedor | SELF |
-| Auxiliar Cobrança | SELF |
-| Pós Venda | SELF |
-| Conciliador | SELF |
+| ID  | Cargo | Escopo |
+|-----|-------|--------|
+| 11  | Gerente | GLOBAL |
+| 31  | Assistente Financeiro | GLOBAL |
+| 40  | Líder de Vendas | SECTOR |
+| 42  | Líder de Cobrança | SECTOR |
+| 46  | Coordenador(a) de Vendas | SECTOR |
+| 48  | Auxiliar de Cobrança | SELF |
+| 50  | Pós-vendas | SELF |
+| 28  | Conciliador(a) | SELF |
+| 30  | Assessor(a) de Parcerias | SELF |
+| 57  | Assessor de Expansão de Parcerias | SELF |
 
 ## SUPER ADMIN
 
