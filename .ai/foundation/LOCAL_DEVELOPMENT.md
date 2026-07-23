@@ -77,4 +77,4 @@ Variáveis sensíveis devem ser definidas neste arquivo (não versionado).
 
 ## Rollback
 
-Ver `.ai/reports/INFRA_ROLLBACK_PLAN.md`.
+Ver `.ai/obsolete/INFRA_ROLLBACK_PLAN.md`.

@@ -485,10 +485,10 @@ Todo Workflow alterado deve possuir um backup correspondente.
 
 Toda alteração arquitetural ou funcional deve atualizar, quando aplicável:
 
-- PROJECT_STATE.md
-- README.md
-- TODO_NEXT.md
-- RISKS.md
+- `.ai/roadmap/PROJECT_STATE.md`
+- `README.md`
+- `.ai/roadmap/TODO_NEXT.md`
+- `.ai/roadmap/RISKS.md`
 
 Não é permitido concluir uma Sprint deixando a documentação divergente da implementação.
 

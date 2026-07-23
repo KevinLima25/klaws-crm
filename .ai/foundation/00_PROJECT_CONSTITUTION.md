@@ -2,19 +2,19 @@
 
 Leia, nesta ordem:
 
-1. `.ai/CONTRACT.md`
-2. `.ai/ARCHITECTURE.md`
-3. `.ai/PROJECT_STATE.md`
-4. `.ai/RISKS.md`
-5. `.ai/ROADMAP_AUTONOMO.md`
-6. `.ai/AUTONOMOUS_MODE.md`
-7. `.ai/SPRINT_EXECUTION.md`
+1. `.ai/foundation/01_ENGINEERING_STANDARDS.md`
+2. `.ai/architecture/ARCHITECTURE.md`
+3. `.ai/roadmap/PROJECT_STATE.md`
+4. `.ai/foundation/PENDENCIAS_EXECUCAO_AUTONOMA.md`
+5. `.ai/roadmap/ROADMAP_AUTONOMO.md`
+6. `.ai/foundation/AUTONOMOUS_MODE.md`
+7. `.ai/foundation/SPRINT_EXECUTION.md`
 
 Execute, em ordem obrigatória:
 
-1. `.ai/sprints/UX_1.1.md`
-2. `.ai/sprints/UX_1.2.md`
-3. `.ai/sprints/UX_2.0.md`
+1. `.ai/obsolete/UX_1.1.md`
+2. `.ai/obsolete/UX_1.2.md`
+3. `.ai/obsolete/UX_2.0.md`
 
 Não pedir aprovação entre os sprints.
 
@@ -28,7 +28,7 @@ Ao concluir cada sprint:
 
 Todas as dúvidas, decisões, SQL manual, configurações externas, credenciais ausentes e ações de produção devem ser acumuladas em:
 
-`.ai/PENDENCIAS_EXECUCAO_AUTONOMA.md`
+`.ai/foundation/PENDENCIAS_EXECUCAO_AUTONOMA.md`
 
 Somente após concluir todos os sprints possíveis, apresentar um único bloco:
 
@@ -37,7 +37,7 @@ Somente após concluir todos os sprints possíveis, apresentar um único bloco:
 Interromper apenas em caso de:
 - risco de perda de dados;
 - segredo exposto;
-- necessidade de alterar CONTRACT;
+- necessidade de alterar 01_ENGINEERING_STANDARDS;
 - alteração irreversível em produção;
 - migration destrutiva;
 - bloqueio técnico essencial;
@@ -52,7 +52,7 @@ Restrições:
 - não misturar sprints no mesmo commit;
 - preservar o agente de Agenda;
 - fazer backup de workflows n8n antes de alterações;
-- atualizar PROJECT_STATE, TODO_NEXT e RISKS quando aplicável.
+- atualizar `.ai/roadmap/PROJECT_STATE.md`, `.ai/roadmap/TODO_NEXT.md` e `.ai/roadmap/STATUS.md` quando aplicável.
 
 Entrega final:
 1. sprints concluídos;
@@ -64,4 +64,4 @@ Entrega final:
 7. itens para revisão arquitetural;
 8. ponto exato onde o roadmap parou.
 
-Comece por `.ai/sprints/UX_1.1.md`.
+Comece por `.ai/obsolete/UX_1.1.md`.

@@ -56,13 +56,65 @@ Cada agente é um workflow independente no n8n. O Master Router recebe todas as 
 
 ```
 ├── .ai/                        # Documentação do projeto
-│   ├── ARCHITECTURE.md         # Arquitetura oficial
-│   ├── CONTRACT.md             # Regras de desenvolvimento
-│   ├── PROJECT_STATE.md        # Estado atual do projeto
-│   ├── LOCAL_DEVELOPMENT.md    # Guia de desenvolvimento local
-│   ├── reports/                # Inventários, auditorias, planos
-│   ├── review/                 # Revisões e ADRs
-│   └── sprints/                # Sprints UX, INFRA
+│   ├── foundation/             # Engenharia, regras, constituição
+│   │   ├── 00_PROJECT_CONSTITUTION.md
+│   │   ├── 01_ENGINEERING_STANDARDS.md
+│   │   ├── 02_DECISION_LOG.md
+│   │   ├── 03_CODING_GUIDELINES.md
+│   │   ├── 04_DATABASE_CONVENTIONS.md
+│   │   ├── 05_API_CONVENTIONS.md
+│   │   ├── 06_FRONTEND_CONVENTIONS.md
+│   │   ├── 07_N8N_CONVENTIONS.md
+│   │   ├── 08_SECURITY_GUIDELINES.md
+│   │   ├── 09_TESTING_GUIDELINES.md
+│   │   ├── 10_DOCUMENTATION_GUIDELINES.md
+│   │   ├── AUTONOMOUS_MODE.md
+│   │   ├── LOCAL_DEVELOPMENT.md
+│   │   ├── PENDENCIAS_EXECUCAO_AUTONOMA.md
+│   │   ├── QUALITY_GATE.md
+│   │   └── SPRINT_EXECUTION.md
+│   ├── architecture/           # Arquitetura do sistema
+│   │   ├── ARCHITECTURE.md
+│   │   ├── BACKEND_ARCHITECTURE.md
+│   │   ├── COMMUNICATION_MODULE.md
+│   │   ├── DATABASE.md
+│   │   ├── FRONTEND_ARCHITECTURE.md
+│   │   └── N8N_ARCHITECTURE.md
+│   ├── roadmap/                # Estado, planejamento, changelog
+│   │   ├── CHANGELOG.md
+│   │   ├── PROJECT_STATE.md
+│   │   ├── ROADMAP_AUTONOMO.md
+│   │   ├── STATUS.md
+│   │   └── TODO_NEXT.md
+│   ├── adr/                    # Decisões arquiteturais
+│   │   └── DECISION_LOG.md
+│   ├── standards/              # Padrões técnicos
+│   │   ├── API_STANDARDS.md
+│   │   ├── DATABASE_STANDARDS.md
+│   │   ├── N8N_STANDARDS.md
+│   │   ├── SECURITY_STANDARDS.md
+│   │   └── UI_STANDARDS.md
+│   └── obsolete/               # Documentos legados
+│       ├── AUDIT_REPORT.md
+│       ├── DATABASE_INVENTORY.md
+│       ├── FRONTEND_INVENTORY.md
+│       ├── IMPLEMENTATION_QUEUE.md
+│       ├── INFRA_PRE_MIGRATION.md
+│       ├── INFRA_ROLLBACK_PLAN.md
+│       ├── INTEGRATIONS_INVENTORY.md
+│       ├── ORDEM_DE_EXECUCAO.md
+│       ├── PROJECT_REVIEW.md
+│       ├── RECOVERY_PLAN.md
+│       ├── RISKS.md
+│       ├── SPRINT_1_1.md
+│       ├── SPRINT_1_2.md
+│       ├── SPRINT_1_2_1.md
+│       ├── SPRINT_1_3.md
+│       ├── SPRINT_1_4.md
+│       ├── SUMMARY.md
+│       ├── TESTS.md
+│       ├── WORKFLOW_INVENTORY.md
+│       └── UX_*.md
 ├── crm/                        # Frontend Next.js
 │   ├── src/app/                # Páginas e API Routes
 │   └── src/components/         # Componentes React
