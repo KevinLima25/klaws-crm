@@ -1,11 +1,98 @@
 {
   "name": "KLAWS | COMM | 003 | Outbound Message",
-  "nodes": [],
-  "connections": {},
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "communication/outbound",
+        "responseMode": "onReceived",
+        "responseData": "noResponseBody",
+        "options": {}
+      },
+      "id": "webhook-outbound",
+      "name": "Webhook Outbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.body;\nconst required = ['to', 'text'];\nfor (const field of required) {\n  if (!payload[field]) {\n    throw new Error(`MISSING_FIELD: ${field}`);\n  }\n}\nreturn [{ json: payload }];"
+      },
+      "id": "validate-payload",
+      "name": "Validar Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.WAHA_BASE_URL }}/api/sendText",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "chatId", "value": "={{ $json.to }}" },
+            { "name": "text", "value": "={{ $json.text }}" },
+            { "name": "session", "value": "default" }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "retryOnFail": true,
+          "maxTries": 3
+        }
+      },
+      "id": "send-whatsapp",
+      "name": "Enviar via WAHA API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const waResponse = $json;\nconst messageId = waResponse?.id || waResponse?.key?.id || '';\n\nreturn [{\n  json: {\n    success: true,\n    providerMessageId: messageId,\n    status: 'sent',\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "process-response",
+      "name": "Processar Resposta WAHA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CRM_BASE_URL }}/api/v1/communication/delivery-status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "providerMessageId", "value": "={{ $json.providerMessageId }}" },
+            { "name": "status", "value": "sent" },
+            { "name": "timestamp", "value": "={{ $json.timestamp }}" }
+          ]
+        },
+        "options": { "timeout": 5000 }
+      },
+      "id": "update-crm-status",
+      "name": "Atualizar Status no CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "webhook-outbound": { "main": [[{ "node": "validate-payload", "type": "main", "index": 0 }]] },
+    "validate-payload": { "main": [[{ "node": "send-whatsapp", "type": "main", "index": 0 }]] },
+    "send-whatsapp": { "main": [[{ "node": "process-response", "type": "main", "index": 0 }]] },
+    "process-response": { "main": [[{ "node": "update-crm-status", "type": "main", "index": 0 }]] }
+  },
   "active": false,
-  "settings": {},
+  "settings": { "executionOrder": "v1", "timezone": "America/Sao_Paulo" },
   "meta": {
     "release": "007.1",
-    "status": "template"
+    "status": "template",
+    "description": "Recebe pedido de envio, valida payload, envia via WAHA, registra status no CRM"
   }
 }
