@@ -28,6 +28,7 @@ import {
   Clock,
   AlertTriangle,
   Headphones,
+  MessageCircle,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -132,6 +133,7 @@ export function CrmSidebar() {
           badge: chatUnread ? 1 : undefined,
           onClick: () => { setChatUnread(false); localStorage.setItem("klaws_chat_read", "true") },
         },
+        { href: "/crm/communication", label: "Atendimento", icon: MessageCircle },
         { href: "/crm/clientes/timeline", label: "Timeline", icon: Clock },
         { label: "Agenda", icon: Calendar, disabled: true },
       ],
