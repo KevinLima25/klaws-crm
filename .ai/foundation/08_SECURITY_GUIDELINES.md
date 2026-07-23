@@ -1,7 +1,9 @@
 # SECURITY GUIDELINES
 
-**Status:** Draft
-
-Diretrizes de segurança para o projeto KLAWS CRM.
-
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Regras
+- Princípio do menor privilégio
+- Secrets apenas em variáveis de ambiente
+- Auditoria obrigatória
+- HTTPS obrigatório
+- Validação de entrada em todas as APIs
+- Backup periódico documentado

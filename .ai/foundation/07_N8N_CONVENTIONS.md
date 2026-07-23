@@ -1,7 +1,9 @@
 # N8N CONVENTIONS
 
-**Status:** Draft
-
-Convenções de n8n para o projeto KLAWS CRM.
-
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Padrões
+- Um workflow por responsabilidade
+- Credenciais centralizadas
+- Logs obrigatórios
+- Tratamento de erro em todos os fluxos
+- Variáveis via ambiente
+- Nomeação padronizada dos workflows

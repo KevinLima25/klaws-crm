@@ -1,7 +1,17 @@
 # FRONTEND CONVENTIONS
 
-**Status:** Draft
+Version: 1.0
 
-Convenções de frontend para o projeto KLAWS CRM.
+## Stack
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
 
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Regras
+- Componentes desacoplados
+- Hooks para lógica reutilizável
+- Server Components por padrão
+- Client Components apenas quando necessário
+- Rotas organizadas por módulo

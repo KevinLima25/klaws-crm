@@ -1,7 +1,8 @@
 # DOCUMENTATION GUIDELINES
 
-**Status:** Draft
-
-Diretrizes de documentação para o projeto KLAWS CRM.
-
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Regras
+- Toda mudança arquitetural deve atualizar a documentação.
+- Diagramas Mermaid quando aplicável.
+- Changelog por release.
+- ADR para decisões permanentes.
+- Documentação e código devem permanecer sincronizados.
