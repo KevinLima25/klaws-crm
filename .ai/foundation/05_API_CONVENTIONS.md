@@ -1,7 +1,10 @@
 # API CONVENTIONS
 
-**Status:** Draft
-
-Convenções de API para o projeto KLAWS CRM.
-
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Padrão
+- REST
+- JSON UTF-8
+- Versionamento /api/v1
+- DTOs separados de entidades
+- Respostas padronizadas
+- Logs estruturados
+- Tratamento centralizado de erros

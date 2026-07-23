@@ -1,7 +1,19 @@
 # CODING GUIDELINES
 
-**Status:** Draft
+Version: 1.0
 
-Diretrizes de codificação para o projeto KLAWS CRM.
+## Regras Gerais
+- TypeScript strict obrigatório.
+- ESLint e Prettier obrigatórios.
+- Componentes pequenos e reutilizáveis.
+- Nomes em inglês para código.
+- Documentação antes da implementação.
+- Commits semânticos.
 
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Estrutura
+- services/
+- repositories/
+- components/
+- hooks/
+- lib/
+- types/

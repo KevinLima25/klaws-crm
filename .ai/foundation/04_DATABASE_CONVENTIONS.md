@@ -1,7 +1,9 @@
 # DATABASE CONVENTIONS
 
-**Status:** Draft
-
-Convenções de banco de dados para o projeto KLAWS CRM.
-
-Este documento será preenchido durante a evolução da arquitetura do projeto.
+## Banco
+- PostgreSQL (Supabase)
+- UUID como chave primária quando aplicável.
+- snake_case em tabelas e colunas.
+- Soft delete apenas quando necessário.
+- Índices documentados.
+- Migrações versionadas.
