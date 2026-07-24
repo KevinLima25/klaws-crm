@@ -139,7 +139,7 @@ export function CrmSidebar() {
         { href: "/crm/customers", label: "Clientes", icon: Users },
         { href: "/crm/documents", label: "Documentos", icon: FolderGit2 },
         { href: "/crm/clientes/timeline", label: "Timeline", icon: Clock },
-        { label: "Agenda", icon: Calendar, disabled: true },
+        { href: "/crm/appointments", label: "Agenda", icon: Calendar },
       ],
     },
     {

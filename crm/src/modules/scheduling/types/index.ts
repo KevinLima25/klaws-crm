@@ -20,6 +20,7 @@ export interface AppointmentSummary {
 
 export interface AvailabilitySlot {
   date: string;
-  startTime: string;
-  endTime: string;
+  start: string;
+  end: string;
+  available: boolean;
 }
