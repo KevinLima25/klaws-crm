@@ -9,7 +9,7 @@ export class GoogleDriveCustomerDocumentStorage
     fileName: string;
     mimeType: string;
     bytes: Uint8Array;
-  }) {
+  }): Promise<{ driveFileId: string; driveFolderId: string; sizeBytes: number; sha256: string }> {
     const sha256 = createHash("sha256").update(input.bytes).digest("hex");
 
     // TODO:

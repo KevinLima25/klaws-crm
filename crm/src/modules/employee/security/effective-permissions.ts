@@ -14,16 +14,23 @@ export class SupabaseEffectivePermissionService implements EffectivePermissionSe
       .from("employee_assignments")
       .select(`
         role_id, department_id, unit_id,
-        role:roles(is_technical, is_active),
-        employee:employees(status)
+        role:roles!inner(is_technical, is_active),
+        employee:employees!inner(status)
       `)
       .eq("employee_id", input.employeeId)
       .is("ended_at", null)
       .maybeSingle()
+      .returns<{
+        role_id: string
+        department_id: string
+        unit_id: string
+        role: { is_technical: boolean; is_active: boolean }
+        employee: { status: string }
+      }>()
 
     if (!assignment) return false
-    if (assignment.employee?.status !== "active") return false
-    if (!assignment.role?.is_active) return false
+    if (assignment.employee.status !== "active") return false
+    if (!assignment.role.is_active) return false
 
     if (assignment.role.is_technical) {
       const techPermissions = ["security.audit.view", "security.session.revoke"]

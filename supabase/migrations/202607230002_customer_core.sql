@@ -162,7 +162,7 @@ create table if not exists public.customer_documents (
   sha256 text not null,
   drive_file_id text not null,
   drive_folder_id text not null,
-  uploaded_by_employee_id uuid,
+  uploaded_by_employee_id uuid references auth.users(id) on delete set null,
   status customer_document_status not null default 'active',
   archived_at timestamptz,
   created_at timestamptz not null default now(),

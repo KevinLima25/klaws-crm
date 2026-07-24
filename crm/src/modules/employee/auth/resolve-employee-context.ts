@@ -32,10 +32,16 @@ export async function resolveEmployeeContext(db: SupabaseClient): Promise<Employ
 
   const { data: assignment } = await db
     .from("employee_assignments")
-    .select("role_id, department_id, unit_id, role:roles(is_technical)")
+    .select("role_id, department_id, unit_id, role:roles!inner(is_technical)")
     .eq("employee_id", authLink.employee_id)
     .is("ended_at", null)
     .maybeSingle()
+    .returns<{
+      role_id: string
+      department_id: string
+      unit_id: string
+      role: { is_technical: boolean }
+    }>()
 
   if (!assignment) throw new Error("EMPLOYEE_NO_ASSIGNMENT")
 
@@ -45,6 +51,6 @@ export async function resolveEmployeeContext(db: SupabaseClient): Promise<Employ
     roleId: assignment.role_id,
     departmentId: assignment.department_id,
     unitId: assignment.unit_id,
-    isTechnicalRole: assignment.role?.is_technical ?? false,
+    isTechnicalRole: assignment.role.is_technical,
   }
 }
