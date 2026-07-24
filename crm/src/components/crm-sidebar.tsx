@@ -141,6 +141,7 @@ export function CrmSidebar() {
         { href: "/crm/clientes/timeline", label: "Timeline", icon: Clock },
         { href: "/crm/appointments", label: "Agenda", icon: Calendar },
         { href: "/crm/reconciliation", label: "Conciliação", icon: CheckSquare },
+        { href: "/crm/analytics", label: "Dashboards", icon: TrendingUp },
       ],
     },
     {
