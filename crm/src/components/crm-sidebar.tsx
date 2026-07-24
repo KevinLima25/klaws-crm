@@ -134,6 +134,7 @@ export function CrmSidebar() {
           onClick: () => { setChatUnread(false); localStorage.setItem("klaws_chat_read", "true") },
         },
         { href: "/crm/communication", label: "Atendimento", icon: MessageCircle },
+        { href: "/crm/customers", label: "Clientes", icon: Users },
         { href: "/crm/clientes/timeline", label: "Timeline", icon: Clock },
         { label: "Agenda", icon: Calendar, disabled: true },
       ],
