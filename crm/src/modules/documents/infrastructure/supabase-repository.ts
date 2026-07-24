@@ -122,7 +122,7 @@ export class SupabaseDocumentRepository implements DocumentRepository {
 
     let query = this.db
       .from("documents")
-      .select("id, title, document_type, status, current_version_number, folder_id, created_at", { count: "exact" })
+      .select("id, title, document_type, status, current_version_number, folder_id, created_at")
 
     if (input.title) {
       query = query.ilike("title", `%${input.title}%`)
@@ -136,15 +136,22 @@ export class SupabaseDocumentRepository implements DocumentRepository {
     if (input.folderId) {
       query = query.eq("folder_id", input.folderId)
     }
-    if (input.entityType && input.entityId) {
-      query = query.eq("links.entity_type", input.entityType).eq("links.entity_id", input.entityId)
-    }
 
     query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1)
 
     const { data, error } = await query
     if (error) throw error
-    return data ?? []
+    if (!data) return []
+
+    return data.map((row: any) => ({
+      id: row.id,
+      title: row.title,
+      documentType: row.document_type,
+      status: row.status,
+      currentVersionNumber: row.current_version_number,
+      folderId: row.folder_id,
+      createdAt: row.created_at,
+    }))
   }
 
   async updateStatus(input: {

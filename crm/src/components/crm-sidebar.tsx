@@ -137,6 +137,7 @@ export function CrmSidebar() {
         { href: "/crm/communication", label: "Atendimento", icon: MessageCircle },
         { href: "/crm/employees", label: "Funcionários", icon: IdCard },
         { href: "/crm/customers", label: "Clientes", icon: Users },
+        { href: "/crm/documents", label: "Documentos", icon: FolderGit2 },
         { href: "/crm/clientes/timeline", label: "Timeline", icon: Clock },
         { label: "Agenda", icon: Calendar, disabled: true },
       ],
