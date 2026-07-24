@@ -1,0 +1,171 @@
+﻿========================================================================
+  AUDIT 4 - OPERATIONAL PREFLIGHT AUDIT
+  Timestamp: 2026-07-24 09:42:47
+========================================================================
+
+---[ 1. Docker Availability ]---
+
+docker --version:
+Docker version 29.6.1, build 8900f1d
+
+docker compose version:
+Docker Compose version v5.3.0
+
+Status: Docker and Docker Compose available.
+
+---
+
+---[ 2. docker-compose.yml Check ]---
+
+Path: C:\KLAWS\docker-compose.yml
+Status: FOUND (deprecated - canonical location is C:\KLAWS\infrastructure\docker-compose.yml)
+
+Contents:
+# âš ï¸ DEPRECIADO
+# A infraestrutura Docker foi migrada para o diretÃ³rio canÃ´nico:
+#   C:\KLAWS\infrastructure\docker-compose.yml
+#
+# Use o novo arquivo para gerenciar todos os serviÃ§os:
+#   cd C:\KLAWS\infrastructure
+#   docker compose up -d
+#
+# Mantido apenas como referÃªncia. Remover apÃ³s validaÃ§Ã£o do INFRA 3.4.
+
+services:
+  crm:
+    build:
+      context: ./crm
+      dockerfile: Dockerfile
+    container_name: crm
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./crm:/app
+      - /app/node_modules
+      - /app/.next
+    environment:
+      - PORT=3000
+    networks:
+      - automation
+
+networks:
+  automation:
+    driver: bridge
+
+
+---
+
+---[ 3. Running Containers ]---
+
+NAMES         STATUS                  PORTS crm           Up 20 hours (healthy)   0.0.0.0:3001->3000/tcp, [::]:3001->3000/tcp n8n           Up 20 hours (healthy)   0.0.0.0:5678->5678/tcp, [::]:5678->5678/tcp ocr-service   Up 20 hours (healthy)   0.0.0.0:3002->3002/tcp, [::]:3002->3002/tcp
+
+Total running containers: 3 (crm, n8n, ocr-service - all healthy)
+
+---
+
+---[ 4. Health Endpoint Checks ]---
+
+http://localhost:3000/api/v1/health     => UNREACHABLE
+http://localhost:3000/api/v1/readiness  => UNREACHABLE
+http://localhost:3000/api/v1/version    => UNREACHABLE
+http://localhost:3001/api/v1/health     => UNREACHABLE
+http://localhost:3001/api/v1/readiness  => UNREACHABLE
+http://localhost:3001/api/v1/version    => UNREACHABLE
+http://localhost:5678/api/v1/health     => UNREACHABLE
+http://localhost:5678/api/v1/readiness  => UNREACHABLE
+http://localhost:5678/api/v1/version    => UNREACHABLE
+http://localhost:3002/api/v1/health     => UNREACHABLE
+http://localhost:3002/api/v1/readiness  => UNREACHABLE
+http://localhost:3002/api/v1/version    => UNREACHABLE
+
+NOTE: All health endpoints unreachable when checked via Invoke-WebRequest.
+Docker reports all containers as healthy (via built-in health-checks).
+HTTP API endpoints /api/v1/health, /api/v1/readiness, /api/v1/version
+may not be exposed or may use different paths.
+
+---
+
+---[ 5. Environment Variables (.env files in C:\KLAWS\crm) ]---
+
+Files found:
+  - C:\KLAWS\crm\.env.local
+  - C:\KLAWS\crm\.env.example
+
+Checking .env.local:
+
+  NEXT_PUBLIC_SUPABASE_URL        = wbmljquydsatacqerlzv.supabase.co (https)   => PRESENT
+  NEXT_PUBLIC_SUPABASE_ANON_KEY   = sb_publishable_NFhQ2UKHZVJs... (trunc)     => PRESENT
+  SUPABASE_SERVICE_ROLE_KEY       = sb_secret_dqWHJjheBDUUvX4K... (trunc)      => PRESENT
+  GOOGLE_DRIVE_FOLDER_ID          = NOT FOUND in .env.local or .env.example    => AUSENTE_OU_VAZIA
+  GOOGLE_CLIENT_ID                = NOT FOUND in .env.local or .env.example    => AUSENTE_OU_VAZIA
+  GOOGLE_CLIENT_SECRET            = NOT FOUND in .env.local or .env.example    => AUSENTE_OU_VAZIA
+  NEXT_PUBLIC_N8N_WEBHOOK_URL     = http://localhost:5678/webhook/crm-chat     => PRESENT
+  N8N_WEBHOOK_URL (required key)  = Not explicitly named; NEXT_PUBLIC variant  => PRESENT (as NEXT_PUBLIC_N8N_WEBHOOK_URL)
+  WAHA_BASE_URL                   = NOT FOUND in any env file                  => AUSENTE_OU_VAZIA
+
+Also checked:
+  C:\KLAWS\.env.example - contains NEXT_PUBLIC_SUPABASE_URL, ANON_KEY, SERVICE_ROLE_KEY, NEXT_PUBLIC_N8N_WEBHOOK_URL
+  C:\KLAWS\infrastructure\.env.example - contains n8n/WAHA keys but NOT WAHA_BASE_URL
+
+Environment variable summary:
+  PRESENT (4):        NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+                      SUPABASE_SERVICE_ROLE_KEY, N8N_WEBHOOK_URL (via NEXT_PUBLIC_N8N_WEBHOOK_URL)
+  AUSENTE_OU_VAZIA (4): GOOGLE_DRIVE_FOLDER_ID, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, WAHA_BASE_URL
+
+---
+
+---[ 6. Runbook Files ]---
+
+GO_LIVE files found:
+  C:\KLAWS\GO_LIVE_CHECKLIST.md
+  C:\KLAWS\KLAWS_ALL_REMAINING_RELEASES\release_014_1C_release_candidate_go_live\GO_LIVE_CHECKLIST.md
+
+RUNBOOK files:        NOT_FOUND
+BACKUP files:         NOT_FOUND (in filename; content exists in .ai/implementation/operations/)
+RESTORE files:        NOT_FOUND (in filename)
+DEPLOY files:         NOT_FOUND (in filename)
+
+---
+
+---[ 7. n8n Directory Check ]---
+
+Path: C:\KLAWS\n8n
+Status: FOUND
+
+Contents:
+  data\
+  files\
+  n8n-files\
+  workflows\
+  query.js
+
+Note: Additional canonical n8n deployment exists at C:\KLAWS\infrastructure\n8n\
+
+---
+
+---[ 8. Integration References in Code (ts/tsx/js/jsx) ]---
+
+Searching across .ts/.tsx/.js/.jsx files (excluding node_modules, dist, build):
+
+Google Drive        - files with matches: 64    (see source code in google-drive-storage.ts, docs, specs)
+Google Calendar     - files with matches: 37    (see page.tsx, AGENDA specs, n8n workflows)
+n8n                 - files with matches: 132   (primary integration; workflows, chat-interface.tsx, routes)
+WAHA                - files with matches: 65    (WhatsApp integration; inbound webhooks, n8n workflows)
+OCR                 - files with matches: 110   (ocr-service, document processing pipeline, agents)
+NOT_IMPLEMENTED     - files with matches: 74    (stub routes in src/ and release dirs; many return not-implemented)
+TODO                - files with matches: 136   (scattered across codebase; many in .next build artifacts)
+
+Key source files with integration code:
+  C:\KLAWS\src\modules\customer\infrastructure\google-drive-storage.ts          (Google Drive impl)
+  C:\KLAWS\crm\src\modules\customer\infrastructure\google-drive-storage.ts      (Google Drive impl)
+  C:\KLAWS\crm\src\modules\documents\infrastructure\processing-port.ts          (n8n/OCR bridge)
+  C:\KLAWS\crm\src\components\chat-interface.tsx                                (n8n webhook chat)
+  C:\KLAWS\crm\src\app\admin\agentes\page.tsx                                   (Google Calendar / OCR)
+  C:\KLAWS\src\modules\communication\infrastructure\supabase-repository.ts      (NOT_IMPLEMENTED stubs)
+  C:\KLAWS\infrastructure\ocr-service\server.js                                 (OCR service)
+  C:\KLAWS\n8n\workflows\communication\KLAWS_COMM_00*.json                      (n8n/WAHA workflows)
+
+========================================================================
+  AUDIT 4 COMPLETE
+========================================================================

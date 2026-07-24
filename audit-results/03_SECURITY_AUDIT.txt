@@ -1,0 +1,309 @@
+================================================================================
+AUDIT 3: SECURITY AUDIT
+Date: 2026-07-24
+================================================================================
+
+[1] FIND .ENV FILES
+================================================================================
+Command: Get-ChildItem C:\KLAWS -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\.env($|\.)' -and $_.FullName -notmatch '\\node_modules\\|\\\.next\\|\\dist\\|\\coverage\\|\\\.git\\|\\KLAWS_ALL_REMAINING_RELEASES\\' } | ForEach-Object { $_.FullName }
+
+Output:
+C:\KLAWS\.env.example
+C:\KLAWS\crm\.env.example
+C:\KLAWS\crm\.env.local
+C:\KLAWS\infrastructure\.env.example
+
+--------------------------------------------------------------------------------
+
+[2] READ .ENV.EXAMPLE VARS
+================================================================================
+Command: if (Test-Path "C:\KLAWS\crm\.env.example") { Get-Content "C:\KLAWS\crm\.env.example" | Select-String '^[A-Z_]+=' | ForEach-Object { $_.Line } } else { "NOT_FOUND" }
+
+Output:
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+--------------------------------------------------------------------------------
+
+[3] SEARCH HARDCODED SECRETS IN SOURCE FILES
+================================================================================
+Pattern: sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|SUPABASE_SERVICE_ROLE\s*=\s*['"][^'"]+
+Command: Get-ChildItem C:\KLAWS\crm -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx,*.json,*.yml,*.yaml -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\|\\\.next\\|\\dist\\|\\coverage\\|\\\.git\\' } | Select-String -Pattern 'sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|SUPABASE_SERVICE_ROLE\s*=\s*[''"][^''"]+' -CaseSensitive:$false
+
+Matches: 0
+(No hardcoded secret values found in source files.)
+
+--------------------------------------------------------------------------------
+
+[4] SEARCH SUPABASE_SERVICE_ROLE / SERVICE_ROLE USAGE
+================================================================================
+Pattern: SUPABASE_SERVICE_ROLE|service_role
+Command: Get-ChildItem C:\KLAWS\crm -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx,*.json,*.yml,*.yaml -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\|\\\.next\\|\\dist\\|\\coverage\\|\\\.git\\' } | Select-String -Pattern 'SUPABASE_SERVICE_ROLE|service_role' -CaseSensitive:$false
+
+Matches:
+  crm\scripts\apply-communication-migration.js:7:  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  crm\src\app\api\dev\apply-migration\route.ts:8:  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  crm\src\lib\supabase\admin.ts:6:    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+
+--------------------------------------------------------------------------------
+
+[5] ADMIN / INTERNAL / DEV ROUTES
+================================================================================
+Command: Get-ChildItem C:\KLAWS\crm\src\app\api -Recurse -File -Filter route.ts | Where-Object { $_.FullName -match '\\admin\\|\\internal\\|\\dev\\' } | ForEach-Object { $_.FullName }
+
+Output:
+C:\KLAWS\crm\src\app\api\admin\users\route.ts
+C:\KLAWS\crm\src\app\api\dev\apply-migration\route.ts
+C:\KLAWS\crm\src\app\api\v1\internal\communication\inbound\route.ts
+C:\KLAWS\crm\src\app\api\v1\internal\customers\sync\route.ts
+C:\KLAWS\crm\src\app\api\v1\internal\documents\processing\callback\route.ts
+
+--------------------------------------------------------------------------------
+
+[6] DEV MIGRATION ROUTE CONTENT
+================================================================================
+Command: if (Test-Path "C:\KLAWS\crm\src\app\api\dev\apply-migration\route.ts") { Get-Content "C:\KLAWS\crm\src\app\api\dev\apply-migration\route.ts" } else { "NOT_FOUND" }
+
+File exists at: C:\KLAWS\crm\src\app\api\dev\apply-migration\route.ts
+
+Content:
+import { NextResponse } from "next/server"
+import { createClient } from "@supabase/supabase-js"
+import fs from "fs"
+import path from "path"
+
+export async function POST() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json({ error: "Missing credentials" }, { status: 500 })
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
+  const migrationPath = path.join(process.cwd(), "supabase", "migrations", "00010_communication_core.sql")
+
+  if (!fs.existsSync(migrationPath)) {
+    return NextResponse.json({ error: "Migration file not found" }, { status: 404 })
+  }
+
+  const sql = fs.readFileSync(migrationPath, "utf-8")
+
+  const statements = sql
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && !s.startsWith("--"))
+
+  let applied = 0
+  let errors: { index: number; sql: string; message: string }[] = []
+
+  for (let i = 0; i < statements.length; i++) {
+    const stmt = statements[i] + ";"
+    try {
+      const { error } = await admin.rpc("exec_sql", { query: stmt })
+      if (error) {
+        errors.push({ index: i, sql: stmt.substring(0, 80), message: error.message })
+      } else {
+        applied++
+      }
+    } catch {
+      errors.push({ index: i, sql: stmt.substring(0, 80), message: "Execution failed" })
+    }
+  }
+
+  return NextResponse.json({
+    applied,
+    total: statements.length,
+    errors: errors.length > 0 ? errors : undefined,
+    message: errors.length === 0 ? "Migration applied successfully" : "Migration applied with errors",
+  })
+}
+
+--------------------------------------------------------------------------------
+
+[7] MIDDLEWARE / PROXY / CONFIG FILES
+================================================================================
+
+===== C:\KLAWS\crm\src\middleware.ts =====
+NOT_FOUND
+
+===== C:\KLAWS\crm\src\proxy.ts =====
+import { createServerClient } from "@supabase/ssr"
+import { NextResponse, type NextRequest } from "next/server"
+
+function setSecurityHeaders(response: NextResponse) {
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "connect-src 'self' https:",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ")
+  response.headers.set("Content-Security-Policy", csp)
+  response.headers.set("X-Content-Type-Options", "nosniff")
+  response.headers.set("X-Frame-Options", "DENY")
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+}
+
+export async function proxy(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          supabaseResponse = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          )
+        },
+      },
+    }
+  )
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const isAuthPage = request.nextUrl.pathname === "/login"
+  const isCrmRoute = request.nextUrl.pathname.startsWith("/crm")
+
+===== C:\KLAWS\crm\next.config.ts =====
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  allowedDevOrigins: ['127.0.0.1'],
+};
+
+export default nextConfig;
+
+===== C:\KLAWS\crm\next.config.js =====
+NOT_FOUND
+
+--------------------------------------------------------------------------------
+
+[8] SEARCH LOCALHOST / NGINX URLs
+================================================================================
+Pattern: localhost:|127\.0\.0\.1|ngrok-free\.app|ngrok\.io
+Command: Get-ChildItem C:\KLAWS\crm -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx,*.json,*.yml,*.yaml -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\|\\\.next\\|\\dist\\|\\coverage\\|\\\.git\\' } | Select-String -Pattern 'localhost:|127\.0\.0\.1|ngrok-free\.app|ngrok\.io' -CaseSensitive:$false
+
+Matches:
+  crm\next.config.ts:4:  allowedDevOrigins: ['127.0.0.1'],
+  crm\playwright.config.ts:11:    baseURL: "http://localhost:3001",
+
+--------------------------------------------------------------------------------
+
+[9] NPM AUDIT (HIGH AND ABOVE)
+================================================================================
+Command: npm audit --audit-level=high
+Directory: C:\KLAWS\crm
+
+Output:
+# npm audit report
+
+@hono/node-server  <2.0.5
+Severity: moderate
+Node.js Adapter for Hono: Path traversal in `serve-static` on Windows via encoded backslash (`%5C`) - https://github.com/advisories/GHSA-frvp-7c67-39w9
+fix available via `npm audit fix --force`
+Will install shadcn@3.8.3, which is a breaking change
+node_modules/@hono/node-server
+  @modelcontextprotocol/sdk  >=1.25.0
+  Depends on vulnerable versions of @hono/node-server
+  node_modules/@modelcontextprotocol/sdk
+    shadcn  <=0.0.0-beta.d74c6d3 || >=3.8.4
+    Depends on vulnerable versions of @modelcontextprotocol/sdk
+    node_modules/shadcn
+
+next  9.3.4-canary.0 - 16.3.0-preview.7
+Severity: high
+Next.js: Middleware / Proxy bypass in App Router applications using Turbopack and single locale - https://github.com/advisories/GHSA-6gpp-xcg3-4w24
+Next.js: Denial of Service in App Router using Server Actions - https://github.com/advisories/GHSA-m99w-x7hq-7vfj
+Next.js: Server-Side Request Forgery in Server Actions on custom servers - https://github.com/advisories/GHSA-89xv-2m56-2m9x
+Next.js: Cache confusion of response bodies for requests with bodies - https://github.com/advisories/GHSA-68g3-v927-f742
+Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences - https://github.com/advisories/GHSA-4633-3j49-mh5q
+Next.js: Unbounded Server Action payload in Edge runtime - https://github.com/advisories/GHSA-4c39-4ccg-62r3
+Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname - https://github.com/advisories/GHSA-p9j2-gv94-2wf4
+Next.js: Denial of Service in the Image Optimization API using SVGs - https://github.com/advisories/GHSA-q8wf-6r8g-63ch
+Next.js: Unauthenticated disclosure of internal Server Function endpoints - https://github.com/advisories/GHSA-955p-x3mx-jcvp
+Depends on vulnerable versions of postcss
+Depends on vulnerable versions of sharp
+fix available via `npm audit fix --force`
+Will install next@16.2.11, which is outside the stated dependency range
+node_modules/next
+
+postcss  <=8.5.11
+Severity: high
+PostCSS has XSS via Unescaped </style> in its CSS Stringify Output - https://github.com/advisories/GHSA-qx2v-qp2m-jg93
+PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments - https://github.com/advisories/GHSA-6g55-p6wh-862q
+fix available via `npm audit fix --force`
+Will install next@16.2.11, which is outside the stated dependency range
+node_modules/next/node_modules/postcss
+
+sharp  <0.35.0
+Severity: high
+sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 - https://github.com/advisories/GHSA-f88m-g3jw-g9cj
+fix available via `npm audit fix --force`
+Will install next@16.2.11, which is outside the stated dependency range
+node_modules/sharp
+
+xlsx  *
+Severity: high
+Prototype Pollution in sheetJS - https://github.com/advisories/GHSA-4r6h-8v6p-xvw6
+SheetJS Regular Expression Denial of Service (ReDoS) - https://github.com/advisories/GHSA-5pgg-2g8v-p4x9
+No fix available
+node_modules/xlsx
+
+7 vulnerabilities (3 moderate, 4 high)
+
+To address all issues possible (including breaking changes), run:
+  npm audit fix --force
+
+Some issues need review, and may require choosing
+a different dependency.
+
+--------------------------------------------------------------------------------
+
+[10] NPM OUTDATED
+================================================================================
+Command: npm outdated
+Directory: C:\KLAWS\crm
+
+Output:
+Package                         Current    Wanted   Latest  Location                                    Depended by
+@radix-ui/react-avatar            1.2.3     1.2.4    1.2.4  node_modules/@radix-ui/react-avatar         crm
+@radix-ui/react-dialog           1.1.20    1.1.21   1.1.21  node_modules/@radix-ui/react-dialog         crm
+@radix-ui/react-dropdown-menu    2.1.21    2.1.22   2.1.22  node_modules/@radix-ui/react-dropdown-menu  crm
+@radix-ui/react-label            2.1.12    2.1.13   2.1.13  node_modules/@radix-ui/react-label          crm
+@radix-ui/react-scroll-area      1.2.15    1.2.16   1.2.16  node_modules/@radix-ui/react-scroll-area    crm
+@radix-ui/react-separator        1.1.12    1.1.13   1.1.13  node_modules/@radix-ui/react-separator      crm
+@radix-ui/react-slot              1.3.0     1.3.1    1.3.1  node_modules/@radix-ui/react-slot           crm
+@radix-ui/react-tabs             1.1.18    1.1.19   1.1.19  node_modules/@radix-ui/react-tabs           crm
+@radix-ui/react-toast            1.2.20    1.2.21   1.2.21  node_modules/@radix-ui/react-toast          crm
+@supabase/supabase-js           2.110.7   2.110.8  2.110.8  node_modules/@supabase/supabase-js          crm
+@types/node                    20.19.43  20.19.43   26.1.1  node_modules/@types/node                    crm
+eslint                           9.39.5    9.39.5   10.7.0  node_modules/eslint                         crm
+eslint-config-next              16.2.10   16.2.10  16.2.11  node_modules/eslint-config-next             crm
+lucide-react                     1.25.0    1.26.0   1.26.0  node_modules/lucide-react                   crm
+next                            16.2.10   16.2.10  16.2.11  node_modules/next                           crm
+react                            19.2.4    19.2.4   19.2.8  node_modules/react                          crm
+react-dom                        19.2.4    19.2.4   19.2.8  node_modules/react-dom                      crm
+shadcn                           4.13.1    4.14.1   4.14.1  node_modules/shadcn                         crm
+typescript                        5.9.3     5.9.3    7.0.2  node_modules/typescript                     crm
+
+================================================================================
+END OF AUDIT 3
+================================================================================

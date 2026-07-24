@@ -1,0 +1,51 @@
+AUDITORIA 5 - AVALIAÇÃO FINAL AUTOMÁTICA
+Data: 2026-07-24
+
+RELATÓRIO: 01_CODE_QUALITY_AUDIT.txt
+ERRO: 318
+FALHA: 0
+NOT_IMPLEMENTED: 2
+TODO: 4
+AUSENTE: 1
+501: 7
+
+RELATÓRIO: 02_DATABASE_AUDIT.txt
+ERRO: 0
+FALHA: 0
+NOT_IMPLEMENTED: 0
+TODO: 0
+AUSENTE: 0
+501: 0
+
+RELATÓRIO: 03_SECURITY_AUDIT.txt
+ERRO: 17
+FALHA: 0
+NOT_IMPLEMENTED: 0
+TODO: 0
+AUSENTE: 0
+501: 0
+
+RELATÓRIO: 04_OPERATIONAL_PREFLIGHT_AUDIT.txt
+ERRO: 0
+FALHA: 0
+NOT_IMPLEMENTED: 2
+TODO: 1
+AUSENTE: 5
+501: 0
+
+CLASSIFICAÇÃO
+A classificação automática é preliminar.
+GO exige ausência de bloqueadores e validação manual das integrações externas.
+Se houver migration conflitante, RLS insegura, segredo exposto, build/teste crítico falhando ou integração essencial ausente: NO-GO.
+Caso contrário: GO PARA HOMOLOGAÇÃO, não GO direto para produção.
+
+MOTIVOS PARA NO-GO:
+- 4 variáveis de ambiente AUSENTES (GOOGLE_DRIVE_FOLDER_ID, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, WAHA_BASE_URL)
+- 2 ocorrências de NOT_IMPLEMENTED em integrações essenciais (Google Drive, processing-port)
+- 7 vulnerabilidades de alta/média severidade no npm audit (next, postcss, sharp, xlsx)
+- Rota de dev migration exposta sem autenticação (/api/dev/apply-migration)
+- 231 erros de lint (341 problemas totais)
+- Funções SECURITY DEFINER com search_path = public (elevação de privilégio potencial)
+- 20 colunas UUID sem FK explícitas (risco de órfãos)
+
+CLASSIFICAÇÃO FINAL: NO-GO
