@@ -12,7 +12,7 @@ Plataforma de gestão operacional com CRM web, OCR de comprovantes, automação 
 | Orquestração | n8n |
 | OCR Local | Tesseract via microserviço HTTP (Alpine + Node.js) |
 | WhatsApp | WAHA (WWebJS) |
-| IA | Gemini (apenas triagem) |
+| IA | Gemini 3.6 Flash (triagem, agendamento, OCR, roteamento inteligente) |
 | Conteinerização | Docker Compose |
 
 ## Arquitetura — Fluxo de Atendimento
@@ -20,18 +20,22 @@ Plataforma de gestão operacional com CRM web, OCR de comprovantes, automação 
 ```
 Cliente → WhatsApp/Web
          ↓
-    IA faz triagem:
-      solicita CPF ou Matrícula
-      identifica setor
-      encaminha para fila do setor
-      informa posição na fila
+     CRM Chat (IA):
+       - Triagem: solicita CPF/Matrícula, identifica setor
+       - Agendamento: consulta Google Calendar, cria/cancela eventos
+       - OCR: detecta comprovantes, encaminha para OCR Service
+       - Roteamento: texto → IA Agent; imagem/PDF/áudio/vídeo → placeholders/OCR
          ↓
-    Funcionário assume atendimento
+     Funcionário assume atendimento (handoff)
          ↓
-    IA deixa de responder
+     IA deixa de responder (modo human locked)
 ```
 
-A IA **nunca** executa atendimento direto, nunca responde dúvidas e nunca realiza ações sem supervisão.
+A IA **não executa atendimento direto sem supervisão** no modo humano, mas no modo IA gerencia:
+- Triagem inicial e encaminhamento para filas
+- Agendamentos via Google Calendar (consultar/criar/cancelar)
+- Detecção e encaminhamento de comprovantes para OCR
+- Resposta a mensagens de texto via Gemini 3.6 Flash
 
 - **WhatsApp Oficial:** atendimento por fila, conversas encerradas retornam para fila
 - **WhatsApp Individual:** cada funcionário com número próprio; Líder gerencia disponibilidade

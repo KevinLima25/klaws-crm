@@ -11,8 +11,8 @@
 
 #### `README.md` (raiz)
 - Removida referência a "chatbot com IA" e "Gemini AI" como chatbot
-- Substituído por "IA (apenas triagem)"
-- Arquitetura reflete fluxo de atendimento atual (triagem → fila → handoff)
+- Substituído por "IA (triagem, agendamento, OCR, roteamento inteligente)"
+- Arquitetura reflete fluxo real: CRM Chat com IA Agent (Gemini 3.6 Flash), Calendar tools, OCR routing, memory
 - Roadmap unificado com sprints UX/INFRA corretos
 - Estrutura de pastas reflete diretório canônico `infrastructure/`
 - Removidos scripts legados sprint*.js do fluxo principal

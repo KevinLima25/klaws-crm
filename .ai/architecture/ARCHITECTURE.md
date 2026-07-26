@@ -28,7 +28,7 @@ O KLAWS CRM é uma plataforma de gestão operacional composta por:
 - Playwright
 - MCP AntiGravity
 - WAHA
-- IA (Gemini — exclusivamente triagem)
+- IA (Gemini 3.6 Flash — triagem, agendamento, OCR routing, roteamento inteligente)
 
 A arquitetura foi projetada para ser modular.
 
