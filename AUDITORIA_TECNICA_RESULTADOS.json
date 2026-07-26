@@ -1,0 +1,378 @@
+{
+  "auditoria": "KLAWS CRM — Auditoria Técnica de Workflows n8n",
+  "data": "2026-07-26",
+  "metodologia": "Leitura do banco SQLite do n8n (database.sqlite), arquivos exportados, docker-compose, frontend e backend CRM. Sem alterações.",
+  "workflows": {
+    "WFCRM001chat01": {
+      "nome": "CRM Chat (Simplified Webhook)",
+      "id_interno": "WFCRM001chat01",
+      "ativo": true,
+      "versao": "3605341b-d293-4e03-8485-7f136ae8a967",
+      "classificacao": "producao",
+      "descricao": "Workflow principal do chat CRM. Recebe mensagens do frontend via webhook, roteia para IA (Gemini), detecta comprovantes, encaminha para processamento.",
+      "nos": 21,
+      "nos_detalhados": [
+        {"nome": "CRM Webhook v2", "tipo": "webhook", "metodo": "POST", "path": "/crm-chat", "responseMode": "lastNode"},
+        {"nome": "Salvar no Buffer", "tipo": "code"},
+        {"nome": "DADOS", "tipo": "set"},
+        {"nome": "AI Agent", "tipo": "agent", "llm": "Google Gemini Chat Model"},
+        {"nome": "Google Gemini Chat Model", "tipo": "llm", "credencial": "googlePalmApi(id=5bzsBUQhnllc8BMq)"},
+        {"nome": "Simple Memory", "tipo": "memory", "contextWindow": 20, "sessionKey": "={{ $json.ID }}"},
+        {"nome": "VERIFICAR AGENDA", "tipo": "googleCalendarTool", "credencial": "googleCalendarOAuth2Api(id=2oseAt8crzIC3A6h)"},
+        {"nome": "Criar Evento", "tipo": "googleCalendarTool", "credencial": "googleCalendarOAuth2Api(id=2oseAt8crzIC3A6h)"},
+        {"nome": "Delete an event in Google Calendar", "tipo": "googleCalendarTool", "credencial": "googleCalendarOAuth2Api(id=2oseAt8crzIC3A6h)"},
+        {"nome": "Format Response", "tipo": "set"},
+        {"nome": "OCR_PENDING (Imagem)", "tipo": "set"},
+        {"nome": "OCR_PENDING (PDF)", "tipo": "set"},
+        {"nome": "AUDIO_PENDING", "tipo": "set"},
+        {"nome": "VIDEO_PENDING", "tipo": "set"},
+        {"nome": "Router: Imagem?", "tipo": "if"},
+        {"nome": "Router: PDF?", "tipo": "if"},
+        {"nome": "Router: Audio?", "tipo": "if"},
+        {"nome": "Router: Video?", "tipo": "if"},
+        {"nome": "Detectar Comprovante", "tipo": "code"},
+        {"nome": "Router: Comprovante?", "tipo": "if"},
+        {"nome": "Enviar para Agente Comprovante", "tipo": "code"}
+      ],
+      "credenciais": [
+        {"tipo": "googlePalmApi", "id": "5bzsBUQhnllc8BMq"},
+        {"tipo": "googleCalendarOAuth2Api", "id": "2oseAt8crzIC3A6h"}
+      ],
+      "env_utilizadas": ["GEMINI_API_KEY (docker-compose)"],
+      "workflows_chamados": ["Agente_Comprovante (POST http://localhost:5678/webhook/comprovante)"],
+      "workflows_que_chamam": ["WAHA Webhook (via HTTP POST http://localhost:5678/webhook/crm-chat)"],
+      "integracoes_externas": ["Google Gemini (via LangChain)", "Google Calendar (criar/verificar/deletar eventos)"],
+      "supabase_tabelas": ["chat_messages (via frontend, não via n8n)"],
+      "dependencias_arquivos": [],
+      "dependencias_servicos": ["n8n (self-call para /webhook/comprovante)"],
+      "versao_repositorio": "NAO exportado — apenas o WFCRM001comp01_ai.json existe no repo",
+      "entrada": "POST /webhook/crm-chat — FormData com user_id, message, files (binary), name, cargo, source",
+      "saida": "responseMode=lastNode — JSON com text, category, ocr_status, status",
+      "observacoes": "Workflow mais complexo e critico. Roteia por tipo de midia antes da IA. Chamado tanto pelo frontend React quanto pelo WAHA Webhook."
+    },
+    "WFCRM001comp01": {
+      "nome": "Agente_Comprovante",
+      "id_interno": "WFCRM001comp01",
+      "ativo": true,
+      "versao": "78a16e4f-545f-4801-a9b0-618dd1b36f46",
+      "classificacao": "producao",
+      "descricao": "Recebe comprovantes (PDF/JPG/PNG), valida, executa OCR via Tesseract (ocr-service), salva resultados em disco.",
+      "nos": 10,
+      "nos_detalhados": [
+        {"nome": "Webhook Comprovante", "tipo": "webhook", "metodo": "POST", "path": "/comprovante", "responseMode": "lastNode"},
+        {"nome": "VALIDAR ARQUIVO", "tipo": "code", "descricao": "Valida extensao, tamanho (20MB), extrai binario de 3 fontes (binary, item.binary, base64 JSON)"},
+        {"nome": "Valido?", "tipo": "if"},
+        {"nome": "RESPOSTA ERRO", "tipo": "set"},
+        {"nome": "TEM BINARIO?", "tipo": "if"},
+        {"nome": "Write Binary File", "tipo": "writeBinaryFile", "path": "/home/node/.n8n-files/comprovantes/entrada/"},
+        {"nome": "EXECUTAR OCR", "tipo": "code", "descricao": "Envia base64 para ocr-service:3002/ocr, processa resposta Tesseract"},
+        {"nome": "SALVAR OCR .TXT", "tipo": "writeBinaryFile", "path": "/home/node/.n8n-files/comprovantes/processados/"},
+        {"nome": "Set Metadados", "tipo": "set"},
+        {"nome": "RESPOSTA SUCESSO", "tipo": "set"}
+      ],
+      "credenciais": [],
+      "env_utilizadas": [],
+      "workflows_chamados": [],
+      "workflows_que_chamam": ["CRM Chat (Simplified Webhook)"],
+      "integracoes_externas": ["ocr-service (Tesseract local via Docker)"],
+      "supabase_tabelas": [],
+      "dependencias_arquivos": ["/home/node/.n8n-files/comprovantes/entrada/", "/home/node/.n8n-files/comprovantes/processados/"],
+      "dependencias_servicos": ["ocr-service:3002"],
+      "versao_repositorio": "PARCIAL — WFCRM001comp01_ai.json é versao NOVA com Gemini (NAO importada). Live DB é versao SEM IA.",
+      "entrada": "POST /webhook/comprovante — JSON com user_id, message, file_base64, file_name, file_type OU binary direto",
+      "saida": "JSON com status, ocr_status, ocr_texto, ocr_confidence, arquivo_nome, arquivo_tipo",
+      "observacoes": "Workflow sem IA pura — apenas OCR. A versao do repo (WFCRM001comp01_ai.json) adiciona Gemini. Live DB ainda nao foi atualizado."
+    },
+    "WFCRM001ocr01": {
+      "nome": "Agente Comprovante (OCR)",
+      "id_interno": "WFCRM001ocr01",
+      "ativo": false,
+      "versao": "0c86652cd3e647de80025e1b57fd05ef",
+      "classificacao": "legado",
+      "descricao": "Workflow OCR antigo usando OCR.space externo. Foi substituido pelo WFCRM001comp01 (Tesseract local).",
+      "nos": 8,
+      "nos_detalhados": [
+        {"nome": "Webhook OCR", "tipo": "webhook", "metodo": "POST", "path": "/agent-ocr", "responseMode": "responseNode"},
+        {"nome": "OCR.space", "tipo": "httpRequest", "url": "API OCR.space externa"},
+        {"nome": "Processar OCR", "tipo": "code", "descricao": "Parseia resposta OCR.space, extrai valor/data/hora/txid/banco"},
+        {"nome": "Confianca >= 60%", "tipo": "if"},
+        {"nome": "Resposta Sucesso", "tipo": "set"},
+        {"nome": "Resposta Baixa Confianca", "tipo": "set"},
+        {"nome": "Resposta Erro", "tipo": "set"},
+        {"nome": "Responder Webhook", "tipo": "respondToWebhook"}
+      ],
+      "credenciais": ["OCR_SPACE_API_KEY (env var)"],
+      "env_utilizadas": ["OCR_SPACE_API_KEY"],
+      "workflows_chamados": [],
+      "workflows_que_chamam": [],
+      "integracoes_externas": ["OCR.space API"],
+      "supabase_tabelas": [],
+      "dependencias_arquivos": [],
+      "dependencias_servicos": ["OCR.space (externo)"],
+      "versao_repositorio": "NAO exportado",
+      "entrada": "POST /agent-ocr",
+      "saida": "JSON com success, text, confidence, extracted {valor, data, hora, beneficiario, pagador, banco, txid}",
+      "observacoes": "Workflow desativado. Nenhum workflow ativo o chama. Pode ser arquivado."
+    },
+    "UH5kg99biTCqPZ1F": {
+      "nome": "Agente_Agendamento",
+      "id_interno": "UH5kg99biTCqPZ1F",
+      "ativo": true,
+      "versao": "973bf712-accc-440f-8892-ebe02a4374b6",
+      "classificacao": "producao",
+      "descricao": "Agendamento via Telegram + Google Calendar + Gemini. Trigger exclusivo por Telegram.",
+      "nos": 10,
+      "nos_detalhados": [
+        {"nome": "Telegram Trigger", "tipo": "telegramTrigger", "credencial": "telegramApi(id=myLRSMiLCwIVsmTw)"},
+        {"nome": "DADOS", "tipo": "set"},
+        {"nome": "AI Agent", "tipo": "agent", "llm": "Google Gemini Chat Model"},
+        {"nome": "Simple Memory", "tipo": "memory", "contextWindow": 20, "sessionKey": "={{ $json.ID }}"},
+        {"nome": "Send a text message", "tipo": "telegram", "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}"},
+        {"nome": "Criar Evento", "tipo": "googleCalendarTool", "credencial": "googleCalendarOAuth2Api(id=2oseAt8crzIC3A6h)"},
+        {"nome": "Google Gemini Chat Model", "tipo": "llm", "credencial": "googlePalmApi(id=SHCrSearl3r2JwZp)"},
+        {"nome": "VERIFICAR AGENDA", "tipo": "googleCalendarTool", "credencial": "googleCalendarOAuth2Api(id=2oseAt8crzIC3A6h)"},
+        {"nome": "Delete an event in Google Calendar", "tipo": "googleCalendarTool", "credencial": "googleCalendarOAuth2Api(id=2oseAt8crzIC3A6h)"},
+        {"nome": "Wait", "tipo": "wait", "amount": 3}
+      ],
+      "credenciais": [
+        {"tipo": "telegramApi", "id": "myLRSMiLCwIVsmTw"},
+        {"tipo": "googlePalmApi", "id": "SHCrSearl3r2JwZp"},
+        {"tipo": "googleCalendarOAuth2Api", "id": "2oseAt8crzIC3A6h"}
+      ],
+      "env_utilizadas": ["GEMINI_API_KEY (docker-compose)"],
+      "workflows_chamados": [],
+      "workflows_que_chamam": [],
+      "integracoes_externas": ["Telegram", "Google Gemini", "Google Calendar"],
+      "supabase_tabelas": [],
+      "dependencias_arquivos": [],
+      "dependencias_servicos": [],
+      "versao_repositorio": "NAO exportado",
+      "entrada": "Telegram message (trigger)",
+      "saida": "Telegram text reply + Google Calendar operations",
+      "observacoes": "Workflow isolado (Telegram-only). Nao conversa com CRM Chat. Usa credencial Gemini diferente (SHCrSearl3r2JwZp vs 5bzsBUQhnllc8BMq no CRM Chat)."
+    },
+    "8SXdF8J3lkwJOJXH": {
+      "nome": "WAHA Webhook",
+      "id_interno": "8SXdF8J3lkwJOJXH",
+      "ativo": true,
+      "versao": "b6afbd3c-4c43-4368-a345-63b1359e1eac",
+      "classificacao": "producao",
+      "descricao": "Recebe webhooks do WAHA (WhatsApp) e encaminha para o CRM Chat workflow.",
+      "nos": 3,
+      "nos_detalhados": [
+        {"nome": "Webhook WAHA", "tipo": "webhook", "metodo": "POST", "path": "/waha", "responseMode": "lastNode"},
+        {"nome": "Encaminhar CRM Chat", "tipo": "httpRequest", "metodo": "POST", "url": "http://localhost:5678/webhook/crm-chat", "body": {"message": "={{ $json.body.message || ... }}", "user_id": "={{ $json.body.from || 'waha' }}", "source": "whatsapp", "_file_type": "text"}},
+        {"nome": "Response", "tipo": "respondToWebhook", "responseBody": "{\"status\": \"received\"}"}
+      ],
+      "credenciais": [],
+      "env_utilizadas": [],
+      "workflows_chamados": ["CRM Chat (POST http://localhost:5678/webhook/crm-chat)"],
+      "workflows_que_chamam": [],
+      "integracoes_externas": ["WAHA (WhatsApp API via Docker)"],
+      "supabase_tabelas": [],
+      "dependencias_arquivos": [],
+      "dependencias_servicos": ["n8n (self-call)"],
+      "versao_repositorio": "NAO exportado",
+      "entrada": "POST /webhook/waha (payload do WAHA: body.message, body.from, etc.)",
+      "saida": "{\"status\": \"received\"} via respondToWebhook",
+      "observacoes": "Workflow ponte simples. Encaminha mensagens WhatsApp para o CRM Chat. O WAHA e configurado via WHATSAPP_HOOK_URL=http://host.docker.internal:5678/webhook/waha."
+    },
+    "hE98JJ7xVSjqfaNL": {
+      "nome": "TEST_SIMPLE",
+      "id_interno": "hE98JJ7xVSjqfaNL",
+      "ativo": true,
+      "versao": "c1fa8325-9859-475b-9e67-b22c686bd9ee",
+      "classificacao": "teste",
+      "descricao": "Workflow de teste simples. Responde com status configurado.",
+      "nos": 3,
+      "webhook": "POST /test-simple (responseMode=onReceived)",
+      "entrada": "POST /webhook/test-simple",
+      "saida": "JSON com status",
+      "observacoes": "Nao usado em producao. Pode ser desativado."
+    },
+    "qepLW5eRWooGrDan": {
+      "nome": "TEMP_HELPERS_TEST",
+      "id_interno": "qepLW5eRWooGrDan",
+      "ativo": true,
+      "versao": "d5c5e1be-be7b-47b4-ba7d-4a02ea8f164f",
+      "classificacao": "teste",
+      "descricao": "Teste de helpers do n8n. Lista propriedades disponiveis.",
+      "nos": 2,
+      "webhook": "GET /test-helpers",
+      "observacoes": "Temporario. Pode ser removido."
+    },
+    "jzJwWWKjTxEW1XZ8": {
+      "nome": "TEMP_TEST_AUTH",
+      "id_interno": "jzJwWWKjTxEW1XZ8",
+      "ativo": true,
+      "versao": "743d92cb-9ddf-44d7-9531-a84f239d40e3",
+      "classificacao": "teste",
+      "descricao": "Teste de autenticacao Supabase via n8n. Le .env.local do CRM.",
+      "nos": 2,
+      "webhook": "GET /test-auth",
+      "observacoes": "Lê arquivo .env.local do CRM — risco de seguranca (service_role_key em texto claro no code node)."
+    }
+  },
+  "backups": {
+    "total": 6,
+    "arquivos": [
+      "backup_WFCRM001comp01_pre_ocr_1784743465451.json",
+      "backup_WFCRM001comp01_pre_ocr_1784743694273.json",
+      "backup_WFCRM001comp01_pre_ocr_1784743753778.json",
+      "backup_WFCRM001comp01_pre_ocr_1784744040664.json",
+      "backup_WFCRM001comp01_pre_ocr_1784744320491.json",
+      "backup_test_1784751274452.json"
+    ],
+    "observacao": "Todos sao do mesmo workflow comprovante em versoes SEM IA. O backup_test e versao de teste simples."
+  },
+  "exportados_repositorio": {
+    "COMM_001": {"arquivo": "KLAWS_COMM_001_Inbound_WhatsApp.json", "na_base": false, "observacao": "Template de referencia, nunca importado"},
+    "COMM_002": {"arquivo": "KLAWS_COMM_002_AI_Triage.json", "na_base": false, "observacao": "Template de referencia, nunca importado"},
+    "COMM_003": {"arquivo": "KLAWS_COMM_003_Outbound_Message.json", "na_base": false, "observacao": "Template de referencia, nunca importado"},
+    "COMM_004": {"arquivo": "KLAWS_COMM_004_Delivery_Status.json", "na_base": false, "observacao": "Template de referencia, nunca importado"},
+    "COMM_005": {"arquivo": "KLAWS_COMM_005_Attachment_Ingestion.json", "na_base": false, "observacao": "Template de referencia, nunca importado"},
+    "WFCRM001comp01_ai": {"arquivo": "WFCRM001comp01_ai.json", "na_base": false, "observacao": "Versao NOVA com Gemini (17 nos). NAO importada no n8n. Live DB tem versao SEM IA (10 nos)."}
+  },
+  "fluxo_completo": {
+    "chat_frontend": {
+      "descricao": "Texto enviado pelo Chat v2",
+      "entrada": "FormData via fetch para NEXT_PUBLIC_N8N_WEBHOOK_URL=/api/webhook/crm-chat",
+      "rewrite_nextjs": "source=/api/webhook/crm-chat → destination=http://n8n:5678/webhook/crm-chat",
+      "workflow": "CRM Chat (Simplified Webhook)",
+      "decisao_roteamento": "Router: Imagem?/PDF?/Audio?/Video? → Detecta Comprovante → Router: Comprovante?",
+      "subworkflow": "Agente_Comprovante (se comprovante detectado) via HTTP POST http://localhost:5678/webhook/comprovante",
+      "servico_externo": "Google Gemini (AI Agent) + Google Calendar",
+      "resposta": "responseMode=lastNode → JSON {text, category, ocr_status}",
+      "frontend": "Exibe botReply em chat bubble + status messages"
+    },
+    "whatsapp_flow": {
+      "descricao": "Mensagem recebida pelo WhatsApp/WAHA",
+      "entrada": "WAHA envia webhook para WHATSAPP_HOOK_URL=http://host.docker.internal:5678/webhook/waha",
+      "workflow": "WAHA Webhook (3 nos)",
+      "acao": "Encaminha para http://localhost:5678/webhook/crm-chat com source=whatsapp, user_id=from, message=body.message",
+      "workflow_destino": "CRM Chat (Simplified Webhook)",
+      "observacao": "O WAHA hook URL usa host.docker.internal para alcançar o n8n na porta 5678 do host."
+    },
+    "arquivo_enviado": {
+      "descricao": "PDF/JPG/PNG enviado pelo Chat v2",
+      "entrada": "FormData com files (binary) → /api/webhook/crm-chat → rewrite → /webhook/crm-chat",
+      "workflow": "CRM Chat (Simplified Webhook)",
+      "deteccao_tipo": "Router: Imagem? (file_type=image), Router: PDF? (file_type=pdf)",
+      "deteccao_comprovante": "Code 'Detectar Comprovante' — checa extensao + MIME + keywords no nome",
+      "encaminhamento": "Code 'Enviar para Agente Comprovante' — extrai base64 do binary, POST para /webhook/comprovante",
+      "workflow_sub": "Agente_Comprovante — valida → OCR (Tesseract) → salva resultado",
+      "resposta": "JSON com ocr_status, ocr_texto, status",
+      "retorno_ao_frontend": "Resposta do /crm-chat inclui text+ocr_status → frontend exibe"
+    },
+    "arquivo_invalido": {
+      "descricao": "Arquivo com extensao ou tipo nao permitido",
+      "deteccao": "Frontend ACCEPTED_TYPES=.pdf,.jpg,.jpeg,.png,.xls,.xlsx,.csv — bloqueia no onChange (validateFile)",
+      "n8n_fallback": "Se chegar ao n8n, VALIDAR ARQUIVO reject com erros → RESPOSTA ERRO",
+      "resultado": "Frontend mostra mensagem de erro especifica"
+    },
+    "erro_integracao": {
+      "descricao": "Falha de rede, timeout ou erro HTTP",
+      "frontend": "AbortController com timeout 60s, trata AbortError/TypeError/HTTP status",
+      "resultado": "Mensagem de erro + botao 'Tentar novamente'"
+    }
+  },
+  "webhooks": {
+    "por_workflow": {
+      "CRM Chat": {"path": "/webhook/crm-chat", "metodo": "POST", "responseMode": "lastNode", "chamado_por": ["Frontend (via rewrite /api/webhook/crm-chat)", "WAHA Webhook (via HTTP)"], "autenticacao": "nenhuma", "validação_payload": "sim (code node Salvar no Buffer)"},
+      "Agente_Comprovante": {"path": "/webhook/comprovante", "metodo": "POST", "responseMode": "lastNode", "chamado_por": ["CRM Chat (via HTTP interno)"], "autenticacao": "nenhuma", "validação_payload": "sim (code node VALIDAR ARQUIVO)"},
+      "Agente OCR (legado)": {"path": "/webhook/agent-ocr", "metodo": "POST", "responseMode": "responseNode", "chamado_por": ["Nenhum (inactive)"], "autenticacao": "nenhuma", "validação_payload": "sim"},
+      "WAHA Webhook": {"path": "/webhook/waha", "metodo": "POST", "responseMode": "lastNode", "chamado_por": ["WAHA (whatsapp hook)"], "autenticacao": "nenhuma (mas validacao no WAHA via x-api-key)", "validação_payload": "minima"},
+      "TEST_SIMPLE": {"path": "/webhook/test-simple", "metodo": "POST", "responseMode": "onReceived"},
+      "TEMP_HELPERS_TEST": {"path": "/webhook/test-helpers", "metodo": "GET"},
+      "TEMP_TEST_AUTH": {"path": "/webhook/test-auth", "metodo": "GET"}
+    },
+    "duplicidades": [],
+    "conflitos": [],
+    "observacoes_webhook": [
+      "Nenhum path duplicado entre workflows ativos.",
+      "Nenhum webhook exposto ao publico tem autenticacao (JWT, Basic Auth, API Key). Apenas o WAHA tem x-api-key no healthcheck.",
+      "O frontend usa /api/webhook/crm-chat que e reescrito pelo Next.js, evitando exposicao direta do n8n.",
+      "O WAHA Webhook e chamado via host.docker.internal, que e especifico do Docker Desktop Windows — pode falhar em outros ambientes."
+    ]
+  },
+  "duplicidades_conflitos": [
+    {
+      "workflows": ["Agente_Comprovante (WFCRM001comp01, active)", "Agente Comprovante (OCR) (WFCRM001ocr01, inactive)"],
+      "analise": "Mesma finalidade (processar comprovantes). O WFCRM001ocr01 e versao legada usando OCR.space (externo). O WFCRM001comp01 e versao atual usando Tesseract local.",
+      "recomendacao": "Manter WFCRM001comp01 ativo. WFCRM001ocr01 pode ser arquivado apos confirmacao de que nenhum servico externo o chama."
+    },
+    {
+      "workflows": ["CRM Chat (WFCRM001chat01)", "Agente_Agendamento (UH5kg99biTCqPZ1F)"],
+      "analise": "Ambos tem AI Agent com Gemini e Google Calendar. Mas o CRM Chat e via web (CRM), o Agente_Agendamento e via Telegram. Usam credenciais Gemini DIFERENTES (googlePalmApi ids diferentes).",
+      "recomendacao": "Manter ambos separados. Nao ha sobreposicao de funcionalidade. Avaliar se faz sentido usar a mesma credencial Gemini no futuro."
+    }
+  ],
+  "achados_criticos": [
+    {
+      "id": "A001",
+      "titulo": "Workflow WFCRM001comp01_ai.json (Gemini) nao importado",
+      "descricao": "O arquivo WFCRM001comp01_ai.json no repositorio tem 17 nos com OCR.space+Tesseract+Gemini. A versao ativa no n8n tem 10 nos (sem Gemini).",
+      "impacto": "Funcionalidade de classificacao IA de comprovantes nao esta disponivel em producao.",
+      "recomendacao": "Importar WFCRM001comp01_ai.json apos testes ou fazer merge controlado."
+    },
+    {
+      "id": "A002",
+      "titulo": "Workflows exportados COMM 001-005 nao estao no n8n",
+      "descricao": "Os 5 workflows de comunicacao (COMM_001 a COMM_005) existem apenas como JSON no repositorio. Nenhum foi importado no n8n ativo.",
+      "impacto": "Roteamento de inbound WhatsApp, triagem IA, outbound, delivery status e attachment ingestion nao operacionais.",
+      "recomendacao": "Validar se esses workflows sao necessarios. Se sim, importar e configurar credenciais. Se nao, arquivar ou documentar como templates."
+    },
+    {
+      "id": "A003",
+      "titulo": "WAHA Webhook usa localhost:5678 para chamar CRM Chat",
+      "descricao": "O no HTTP 'Encaminhar CRM Chat' usa url=http://localhost:5678/webhook/crm-chat. Dentro do container n8n, localhost:5678 referencia o proprio container, que funciona porque o n8n escuta em 0.0.0.0:5678.",
+      "impacto": "Funciona mas e fragil. Se o n8n mudar de configuracao de network, pode quebrar.",
+      "recomendacao": "Considerar usar http://n8n:5678/webhook/crm-chat (nome do servico no Docker) para consistencia."
+    },
+    {
+      "id": "A004",
+      "titulo": "Nenhum webhook tem autenticacao",
+      "descricao": "Todos os webhooks do n8n (/crm-chat, /comprovante, /waha, etc.) estao expostos sem autenticacao. Qualquer cliente que alcance a porta 5678 pode enviar dados.",
+      "impacto": "Risco de seguranca — possivel injecao de dados maliciosos, spam, ou execucao nao autorizada.",
+      "recomendacao": "Implementar validacao de origem (n8n settings → callerPolicy), adicionar API Key ou JWT validation nos webhooks criticos."
+    },
+    {
+      "id": "A005",
+      "titulo": "TEMP_TEST_AUTH expoe SUPABASE_SERVICE_ROLE_KEY",
+      "descricao": "O workflow TEMP_TEST_AUTH le o arquivo .env.local do CRM contendo SUPABASE_SERVICE_ROLE_KEY e o exibe via code node.",
+      "impacto": "Risco alto — a service_role key da acesso total ao banco Supabase.",
+      "recomendacao": "Desativar ou deletar o workflow TEMP_TEST_AUTH imediatamente."
+    },
+    {
+      "id": "A006",
+      "titulo": "6 workflows exportados vs 8 na base — nenhum corresponde",
+      "descricao": "Dos 6 JSONs no repositorio, nenhum corresponde exatamente aos workflows ativos no n8n. Os COMM são templates nunca importados. O WFCRM001comp01_ai e versao diferente do ativo.",
+      "impacto": "Repositorio nao reflete a realidade do n8n. Perda de capacidade de recovery e versionamento.",
+      "recomendacao": "Exportar todos os workflows ativos e commitar. Estabelecer processo de exportacao a cada alteracao."
+    },
+    {
+      "id": "A007",
+      "titulo": "WAHA hook URL usa host.docker.internal",
+      "descricao": "WHATSAPP_HOOK_URL=http://host.docker.internal:5678/webhook/waha funciona apenas no Docker Desktop Windows/Mac. Falha em Linux nativo ou orquestradores.",
+      "impacto": "Vendor lock-in Docker Desktop. Se migrar para Linux server ou Kubernetes, o hook URL quebra.",
+      "recomendacao": "Usar rede Docker (n8n:5678) ou configurar via env var com fallback."
+    },
+    {
+      "id": "A008",
+      "titulo": "IA do CRM (gemini-service.ts) desconectada do fluxo real",
+      "descricao": "O modulo de IA implementado no CRM (rotas /api/v1/internal/ai/*) nao e chamado por nenhum workflow. O fluxo real usa AI Agent no n8n com Gemini diretamente.",
+      "impacto": "Codigo IA do CRM sem uso (dead code). Pode gerar manutencao desnecessaria.",
+      "recomendacao": "Documentar que a IA do CRM e fallback/standby. Ou remover se nao for utilizar."
+    }
+  ],
+  "recomendacoes_finais": [
+    "Prioridade ALTA: Desativar TEMP_TEST_AUTH (exposicao de service_role_key).",
+    "Prioridade ALTA: Importar WFCRM001comp01_ai.json ou fazer merge controlado da versao com IA.",
+    "Prioridade MEDIA: Exportar e versionar todos os 8 workflows ativos no repositorio.",
+    "Prioridade MEDIA: Implementar autenticacao nos webhooks criticos (/crm-chat, /comprovante).",
+    "Prioridade BAIXA: Avaliar se workflows COMM 001-005 serao implementados ou arquivados.",
+    "Prioridade BAIXA: Unificar credenciais Gemini (CRM Chat e Agente_Agendamento usam ids diferentes).",
+    "Prioridade BAIXA: Substituir host.docker.internal por nome do servico Docker.",
+    "Prioridade BAIXA: Documentar que o modulo de IA do CRM (gemini-service.ts) e standby/dead code."
+  ]
+}
