@@ -24,6 +24,10 @@ n8n/n8n-files/
 # Binary executables
 ngrok.exe
 *.exe
+*.exe.old
+
+# npm artifacts
+npm
 
 # Backup files
 backup_test_*.json

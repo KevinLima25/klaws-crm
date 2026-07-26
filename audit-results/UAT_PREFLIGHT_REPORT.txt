@@ -1,0 +1,35 @@
+﻿KLAWS CRM — UAT PREFLIGHT CORRIGIDO
+Data: 2026-07-24 10:52:53 -03:00
+CRM Base URL: http://localhost:3001
+
+CRM: PRESENTE
+
+Endpoints do CRM:
+http://localhost:3001/api/v1/health => HTTP 200 {"status":"degraded","timestamp":"2026-07-24T13:52:53.270Z","checks":{"database":"error"}}
+http://localhost:3001/api/v1/readiness => HTTP 200 {"ready":true,"timestamp":"2026-07-24T13:52:53.389Z"}
+http://localhost:3001/api/v1/version => HTTP 200 {"version":"1.0.0-rc.1","build":"development","timestamp":"2026-07-24T13:52:53.484Z"}
+
+Docker:
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+Variáveis do CRM — somente presença:
+NEXT_PUBLIC_SUPABASE_URL = PRESENTE
+NEXT_PUBLIC_SUPABASE_ANON_KEY = PRESENTE
+SUPABASE_SERVICE_ROLE_KEY = PRESENTE
+
+Integrações gerenciadas pelo n8n:
+Google Calendar = VALIDAR NO N8N
+Google Drive = VALIDAR NO N8N
+Supabase service role = VALIDAR NO N8N
+Gemini = VALIDAR NO N8N
+
+Variáveis opcionais no CRM:
+GOOGLE_DRIVE_FOLDER_ID = NÃO_CONFIGURADA_NO_CRM — pode estar gerenciada pelo n8n
+GOOGLE_CLIENT_ID = NÃO_CONFIGURADA_NO_CRM — pode estar gerenciada pelo n8n
+GOOGLE_CLIENT_SECRET = NÃO_CONFIGURADA_NO_CRM — pode estar gerenciada pelo n8n
+N8N_WEBHOOK_URL = NÃO_CONFIGURADA_NO_CRM — pode estar gerenciada pelo n8n
+WAHA_BASE_URL = NÃO_CONFIGURADA_NO_CRM — pode estar gerenciada pelo n8n
+
+Observação:
+A ausência de credenciais Google no .env do CRM não é bloqueador quando a integração é executada pelo n8n.
+A validação funcional deve ocorrer executando os workflows correspondentes no n8n.

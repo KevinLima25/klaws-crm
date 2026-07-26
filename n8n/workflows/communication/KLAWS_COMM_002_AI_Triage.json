@@ -1,0 +1,130 @@
+{
+  "name": "KLAWS | COMM | 002 | AI Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "communication/ai-triage",
+        "responseMode": "onReceived",
+        "responseData": "noResponseBody",
+        "options": {}
+      },
+      "id": "webhook-triage",
+      "name": "Webhook IA Triage",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const conversation = $input.body;\n\nif (conversation.mode === 'human' || conversation.mode === 'closed') {\n  return [{ json: { blocked: true, reason: 'AI_HANDOFF_LOCKED' } }];\n}\n\nreturn [{ json: { ...conversation, blocked: false } }];"
+      },
+      "id": "check-mode",
+      "name": "Verificar Modo (Bloqueio IA)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.body.message?.text || '';\nconst lower = msg.toLowerCase().trim();\n\nif (!msg) {\n  return [{ json: { action: 'ask_input', message: 'Olá! Para te ajudar, preciso do seu CPF ou matrícula.' } }];\n}\n\nconst cpfRegex = /^\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}$/;\nif (cpfRegex.test(msg.replace(/\\D/g, '').padStart(11, '0'))) {\n  return [{ json: { action: 'identify_cpf', value: msg.replace(/\\D/g, '') } }];\n}\n\nreturn [{ json: { action: 'identify_enrollment', value: msg } }];"
+      },
+      "id": "parse-input",
+      "name": "Analisar Entrada (CPF/Matrícula)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CRM_BASE_URL }}/api/v1/communication/customers/lookup",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "type", "value": "={{ $json.action === 'identify_cpf' ? 'cpf' : 'enrollment' }}" },
+            { "name": "value", "value": "={{ $json.value }}" }
+          ]
+        },
+        "options": { "timeout": 5000 }
+      },
+      "id": "lookup-customer",
+      "name": "Buscar Cliente (CRM API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const customer = $json.data || $json;\nif (!customer || customer.error) {\n  return [{ json: { action: 'ask_input', message: 'Não encontrei seu cadastro. Por favor, confirme seu CPF ou matrícula.' } }];\n}\n\nconst departmentNames = {\n  'vendas': 'Vendas',\n  'cobranca': 'Cobrança',\n  'financeiro': 'Financeiro',\n  'suporte': 'Suporte'\n};\n\nreturn [{\n  json: {\n    action: 'select_department',\n    customerId: customer.id,\n    customerName: customer.name,\n    message: 'Obrigado! Para qual departamento você gostaria de falar?\\n' +\n      Object.entries(departmentNames).map(([k, v]) => `- ${v}`).join('\\n')\n  }\n}];"
+      },
+      "id": "process-customer",
+      "name": "Processar Cliente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const departmentMap = {\n  'vendas': 'vendas',\n  'vendas geral': 'vendas',\n  'cobranca': 'cobranca',\n  'cobrança': 'cobranca',\n  'financeiro': 'financeiro',\n  'suporte': 'suporte',\n  'suporte pos vendas': 'suporte',\n  'pós vendas': 'suporte',\n  'pos vendas': 'suporte'\n};\n\nconst input = ($json.message || '').toLowerCase().trim();\nconst department = departmentMap[input] || null;\n\nif (!department) {\n  return [{ json: { action: 'ask_department', message: 'Departamento não reconhecido. Por favor, escolha entre: Vendas, Cobrança, Financeiro ou Suporte.' } }];\n}\n\nreturn [{ json: { action: 'route', department } }];"
+      },
+      "id": "route-department",
+      "name": "Identificar Departamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CRM_BASE_URL }}/api/v1/communication/conversations/{{ $json.conversationId }}/enqueue",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "departmentCode", "value": "={{ $json.department }}" },
+            { "name": "idempotencyKey", "value": "={{ $json.conversationId + '-enqueue' }}" }
+          ]
+        },
+        "options": { "timeout": 5000 }
+      },
+      "id": "enqueue-conversation",
+      "name": "Enfileirar Conversa (CRM API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const queueData = $json.data || $json;\nconst position = queueData.position || 1;\n\nreturn [{\n  json: {\n    action: 'position_update',\n    position,\n    message: `✅ Você foi encaminhado para o setor! Sua posição na fila: ${position}. Em breve um atendente irá atendê-lo.`\n  }\n}];"
+      },
+      "id": "position-response",
+      "name": "Informar Posição na Fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1750, 300]
+    }
+  ],
+  "connections": {
+    "webhook-triage": { "main": [[{ "node": "check-mode", "type": "main", "index": 0 }]] },
+    "check-mode": {
+      "main": [[{ "node": "parse-input", "type": "main", "index": 0 }]]
+    },
+    "parse-input": { "main": [[{ "node": "lookup-customer", "type": "main", "index": 0 }]] },
+    "lookup-customer": { "main": [[{ "node": "process-customer", "type": "main", "index": 0 }]] },
+    "process-customer": { "main": [[{ "node": "route-department", "type": "main", "index": 0 }]] },
+    "route-department": { "main": [[{ "node": "enqueue-conversation", "type": "main", "index": 0 }]] },
+    "enqueue-conversation": { "main": [[{ "node": "position-response", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "meta": {
+    "release": "007.1",
+    "status": "template",
+    "description": "IA de triagem: solicita CPF/matrícula, identifica cliente, encaminha para fila, informa posição. Bloqueia quando mode=human."
+  }
+}

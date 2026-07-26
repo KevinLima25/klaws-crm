@@ -1,0 +1,61 @@
+{
+  "name": "KLAWS | COMM | 004 | Delivery Status",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "communication/delivery-status",
+        "responseMode": "onReceived",
+        "responseData": "noResponseBody",
+        "options": {}
+      },
+      "id": "webhook-status",
+      "name": "Webhook Status WAHA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const status = $input.body;\nconst deliveryMap = {\n  'ack': { '1': 'sent', '2': 'delivered', '3': 'read', '4': 'read' },\n  'delivered': 'delivered',\n  'read': 'read',\n  'failed': 'failed'\n};\n\nlet messageStatus = 'pending';\nlet providerMessageId = '';\n\nif (status.status === 'ack' && status.ack !== undefined) {\n  const ackMap = deliveryMap.ack;\n  messageStatus = ackMap[String(status.ack)] || 'pending';\n  providerMessageId = status.key?.id || '';\n} else {\n  messageStatus = deliveryMap[status.status] || 'pending';\n  providerMessageId = status.id || status.key?.id || '';\n}\n\nreturn [{ json: { providerMessageId, status: messageStatus, timestamp: new Date().toISOString() } }];"
+      },
+      "id": "normalize-status",
+      "name": "Normalizar Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CRM_BASE_URL }}/api/v1/communication/delivery-status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "providerMessageId", "value": "={{ $json.providerMessageId }}" },
+            { "name": "status", "value": "={{ $json.status }}" },
+            { "name": "timestamp", "value": "={{ $json.timestamp }}" }
+          ]
+        },
+        "options": { "timeout": 5000 }
+      },
+      "id": "update-crm",
+      "name": "Atualizar CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    }
+  ],
+  "connections": {
+    "webhook-status": { "main": [[{ "node": "normalize-status", "type": "main", "index": 0 }]] },
+    "normalize-status": { "main": [[{ "node": "update-crm", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "timezone": "America/Sao_Paulo" },
+  "meta": {
+    "release": "007.1",
+    "status": "template",
+    "description": "Recebe webhook de status de entrega do WAHA, normaliza e atualiza CRM"
+  }
+}

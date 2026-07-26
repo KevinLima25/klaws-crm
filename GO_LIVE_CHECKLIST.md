@@ -1,0 +1,11 @@
+# Go Live
+- [ ] releases
+- [ ] migrations
+- [ ] RLS/RBAC
+- [ ] backup
+- [ ] restauração
+- [ ] integrações
+- [ ] observabilidade
+- [ ] smoke tests
+- [ ] rollback
+- [ ] aceite explícito

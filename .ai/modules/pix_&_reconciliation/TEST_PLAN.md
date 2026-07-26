@@ -1,0 +1,9 @@
+# Testes
+- OCR
+- simplificado
+- favorecido
+- duplicidade
+- matrícula
+- extrato
+- planilha
+- revisão
