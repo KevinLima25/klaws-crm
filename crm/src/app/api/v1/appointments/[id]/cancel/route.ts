@@ -37,7 +37,7 @@ export async function POST(
     })
 
     return apiOk({ cancelled: true })
-  } catch (err: any) {
-    return apiError("CANCEL_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("CANCEL_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

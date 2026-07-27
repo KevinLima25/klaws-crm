@@ -7,7 +7,7 @@ const TEST_LOTE = "teste-" + Date.now()
 type TestCase = {
   cenario: number
   descricao: string
-  registros: any[]
+  registros: Record<string, unknown>[]
   validacoes: TestValidation[]
 }
 
@@ -23,7 +23,7 @@ async function limparTestes(admin: ReturnType<typeof createAdminClient>) {
   await admin.from("importacoes").delete().eq("origem", "teste_ctn")
 }
 
-function formatarRegistro(base: any): any {
+function formatarRegistro(base: Record<string, unknown>): Record<string, unknown> {
   return {
     origem: base.origem || "teste_extrato",
     arquivo_nome: "teste.xlsx",
@@ -42,7 +42,7 @@ function formatarRegistro(base: any): any {
 
 export async function POST() {
   const admin = createAdminClient()
-  const resultados: any[] = []
+  const resultados: { cenario: number; descricao: string; pass: boolean; detalhes?: string }[] = []
   let pass = 0
   let fail = 0
 
@@ -291,11 +291,11 @@ export async function POST() {
       fail,
       resultados,
     })
-  } catch (err: any) {
+  } catch (err: unknown) {
     await limparTestes(admin).catch(() => {})
     return NextResponse.json({
       status: "error",
-      error: err.message || String(err),
+      error: err instanceof Error ? err.message : String(err),
       resultados,
     }, { status: 500 })
   }
@@ -303,7 +303,7 @@ export async function POST() {
 
 async function validar(
   admin: ReturnType<typeof createAdminClient>,
-  sumario: any,
+  sumario: Record<string, unknown>,
   validacoes: TestValidation[]
 ): Promise<{ pass: boolean; detalhes: string }> {
   const falhas: string[] = []
@@ -311,7 +311,7 @@ async function validar(
   for (const v of validacoes) {
     if (v.tipo === "contagem") {
       const campo = v.campo || ""
-      const real = sumario[campo]
+      const real = sumario[campo] as number
       if (real !== v.valor) {
         falhas.push(`${campo}: esperado=${v.valor}, real=${real}`)
       }
@@ -319,7 +319,8 @@ async function validar(
   }
 
   // Verificar sem duplicidades no banco
-  const { data: dups, error } = await admin.rpc("check_conciliacao_duplicates" as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: dups, error } = await (admin.rpc as any)("check_conciliacao_duplicates")
   if (error) {
     // RPC pode nao existir, verificar via query
     const { data: concs } = await admin
@@ -327,7 +328,7 @@ async function validar(
       .select("idempotencia_key")
 
     if (concs) {
-      const keys = concs.map((c: any) => c.idempotencia_key)
+      const keys = concs.map((c: { idempotencia_key: string }) => c.idempotencia_key)
       const uniqueKeys = new Set(keys)
       if (keys.length !== uniqueKeys.size) {
         falhas.push(`Chaves duplicadas: ${keys.length} registros, ${uniqueKeys.size} unicas`)

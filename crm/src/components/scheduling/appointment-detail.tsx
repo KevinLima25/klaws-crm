@@ -29,11 +29,12 @@ export function AppointmentDetail({ appointmentId }: { appointmentId: string }) 
   const [showCancel, setShowCancel] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     setError(null)
     schedulingFetch<AppointmentFull>(`/api/v1/appointments/${appointmentId}`)
       .then(setApt)
-      .catch((err) => setError(err.message))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setLoading(false))
   }, [appointmentId])
 

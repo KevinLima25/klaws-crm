@@ -2,20 +2,22 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { CommunicationRepository } from "../application/contracts"
 import type {
   ConversationSummary,
+  ConversationStatus,
+  ConversationMode,
   InboundCommunicationEvent,
   MessageType,
 } from "../types"
-import { assertStatusTransition, modeForStatus } from "../domain/state-machine"
+import { assertStatusTransition } from "../domain/state-machine"
 
-function summaryFromRow(row: any): ConversationSummary {
+function summaryFromRow(row: Record<string, unknown>): ConversationSummary {
   return {
-    id: row.id,
-    status: row.status,
-    mode: row.mode,
-    departmentId: row.department_id,
-    lastMessageAt: row.last_message_at,
-    queuePosition: row.queue_position ?? null,
-    assignedEmployeeId: row.assigned_employee_id ?? null,
+    id: row.id as string,
+    status: row.status as ConversationStatus,
+    mode: row.mode as ConversationMode,
+    departmentId: row.department_id as string,
+    lastMessageAt: row.last_message_at as string,
+    queuePosition: (row.queue_position as number | null) ?? null,
+    assignedEmployeeId: (row.assigned_employee_id as string | null) ?? null,
   }
 }
 
@@ -57,7 +59,7 @@ export class SupabaseCommunicationRepository implements CommunicationRepository 
 
     if (error) throw error
     if (!data) return null
-    return summaryFromRow(data)
+    return summaryFromRow(data as unknown as Record<string, unknown>)
   }
 
   async assignConversation(input: {

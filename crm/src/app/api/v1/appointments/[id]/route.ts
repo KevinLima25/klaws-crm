@@ -22,7 +22,7 @@ export async function GET(
       throw error
     }
     return apiOk(data)
-  } catch (err: any) {
-    return apiError("APPOINTMENT_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("APPOINTMENT_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

@@ -87,8 +87,8 @@ export type ConciliacaoResult = {
   id_comprovante: string | null
   status: StatusConciliacao
   regra_aplicada: RegraAplicada
-  campos_comparados: Record<string, any>
-  divergencias: Record<string, any>
+  campos_comparados: Record<string, unknown>
+  divergencias: Record<string, unknown>
   valor_origem: number | null
   valor_destino: number | null
   diferenca_valor: number | null
@@ -191,13 +191,13 @@ type LogEntry = {
   lote_execucao: string
   conciliacao_id?: string
   acao: string
-  detalhes: Record<string, any>
+  detalhes: Record<string, unknown>
   motor_version: string
 }
 
 let logsPendentes: LogEntry[] = []
 
-function log(lote: string, acao: string, detalhes: Record<string, any>, conciliacaoId?: string) {
+function log(lote: string, acao: string, detalhes: Record<string, unknown>, conciliacaoId?: string) {
   logsPendentes.push({
     lote_execucao: lote,
     conciliacao_id: conciliacaoId,
@@ -213,7 +213,7 @@ async function flushLogs(admin: ReturnType<typeof createAdminClient>) {
   logsPendentes = []
   for (let i = 0; i < batch.length; i += 100) {
     const slice = batch.slice(i, i + 100)
-    await admin.from("conciliacao_logs").insert(slice as any)
+    await admin.from("conciliacao_logs").insert(slice as never)
   }
 }
 
@@ -307,15 +307,15 @@ export async function executarConciliacao(
       .select("*")
 
     const comprovantes: ComprovanteRow[] = (comprovantesRaw || [])
-      .filter((c: any) => !idsCompUsados.has(c.id))
-      .map((c: any) => ({
-        id: c.id,
-        nome_pagador: c.nome_pagador || null,
-        valor: c.valor ?? null,
-        data_hora: c.data_hora || null,
-        matriculas: Array.isArray(c.matriculas) ? c.matriculas : [],
-        arquivo_drive_id: c.arquivo_drive_id || null,
-        status: c.status || "pendente",
+      .filter((c: Record<string, unknown>) => !idsCompUsados.has(c.id as string))
+      .map((c: Record<string, unknown>) => ({
+        id: c.id as string,
+        nome_pagador: (c.nome_pagador as string | null) || null,
+        valor: (c.valor as number | null) ?? null,
+        data_hora: (c.data_hora as string | null) || null,
+        matriculas: Array.isArray(c.matriculas) ? c.matriculas as string[] : [],
+        arquivo_drive_id: (c.arquivo_drive_id as string | null) || null,
+        status: (c.status as string | null) || "pendente",
       }))
 
     log(loteExecucao, "DADOS_CARREGADOS", {
@@ -514,10 +514,11 @@ export async function executarConciliacao(
     sumario.erros = erros
     await flushLogs(admin)
     return sumario
-  } catch (e: any) {
-    erros.push(`Erro inesperado: ${e.message || String(e)}`)
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    erros.push(`Erro inesperado: ${msg}`)
     sumario.erros = erros
-    log(loteExecucao, "ERRO_INESPERADO", { erro: e.message || String(e) })
+    log(loteExecucao, "ERRO_INESPERADO", { erro: msg })
     await flushLogs(admin)
     return sumario
   }
@@ -763,7 +764,7 @@ function determinarRegra(
   rowB: ImportRow,
   _comp: null,
   fase: string
-): { status: StatusConciliacao | null; regra: RegraAplicada; divs: Record<string, any> } {
+): { status: StatusConciliacao | null; regra: RegraAplicada; divs: Record<string, unknown> } {
   const dVal = diffValor(rowA.valor, rowB.valor)
   const dDat = diffData(rowA.data_pagamento, rowB.data_pagamento)
 
@@ -772,7 +773,7 @@ function determinarRegra(
   const dataExata = rowA.data_pagamento !== null && rowB.data_pagamento !== null && dDat === 0
   const dataCompativel = dDat !== null && dDat <= TOLERANCIA_DATA_DIAS
 
-  const divs: Record<string, any> = {}
+  const divs: Record<string, unknown> = {}
 
   // A) Exato: mesma chave + valor exato + data compativel
   if (valorExato && dataCompativel) {
@@ -807,7 +808,7 @@ function determinarRegraComprovante(
   rowA: ImportRow,
   comp: ComprovanteRow,
   fase: string
-): { status: StatusConciliacao | null; regra: RegraAplicada; divs: Record<string, any> } {
+): { status: StatusConciliacao | null; regra: RegraAplicada; divs: Record<string, unknown> } {
   const compData = dataFromTimestamp(comp.data_hora)
   const dVal = diffValor(rowA.valor, comp.valor)
   const dDat = rowA.data_pagamento && compData ? diffData(rowA.data_pagamento, compData) : null
@@ -815,7 +816,7 @@ function determinarRegraComprovante(
   const valorExato = rowA.valor !== null && comp.valor !== null && dVal === 0
   const dataCompativel = dDat !== null && dDat <= TOLERANCIA_DATA_DIAS
 
-  const divs: Record<string, any> = {}
+  const divs: Record<string, unknown> = {}
 
   // Comprovante: valor exato + data compativel = EXATO
   if (valorExato && dataCompativel) {
@@ -853,8 +854,8 @@ function criarResultado(
   status: StatusConciliacao,
   regra: RegraAplicada,
   loteExecucao: string,
-  campos: Record<string, any>,
-  divergencias: Record<string, any>,
+  campos: Record<string, unknown>,
+  divergencias: Record<string, unknown>,
   valorOrigem: number | null,
   valorDestino: number | null,
   dataOrigem: string | null,
@@ -896,8 +897,8 @@ function montarCamposComparados(
   rowB: ImportRow | null,
   comp: ComprovanteRow | null,
   fase: string
-): Record<string, any> {
-  const campos: Record<string, any> = {
+): Record<string, unknown> {
+  const campos: Record<string, unknown> = {
     fase,
     origem_a: rowA.origem,
     matricula_a: rowA.matricula,
@@ -983,7 +984,7 @@ async function salvarResultados(
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
     const batch = rows.slice(i, i + BATCH_SIZE)
 
-    const { error } = await admin.from("conciliacoes").upsert(batch as any, {
+    const { error } = await admin.from("conciliacoes").upsert(batch as never, {
       onConflict: "idempotencia_key",
       ignoreDuplicates: true,
     })

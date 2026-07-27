@@ -30,8 +30,8 @@ export function EmployeeWorkspace() {
     try {
       const data = await employeeFetch<EmployeeSummary[]>(`/api/v1/employees?name=${encodeURIComponent(q.trim())}`)
       setResults(data)
-    } catch (err: any) {
-      setError(err.message || "Erro ao buscar funcionários")
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || "Erro ao buscar funcionários")
     } finally {
       setLoading(false)
     }

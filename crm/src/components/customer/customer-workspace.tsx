@@ -34,8 +34,8 @@ export function CustomerWorkspace() {
         body: JSON.stringify({ name: q.trim(), limit: 50 }),
       })
       setResults(data)
-    } catch (err: any) {
-      setError(err.message || "Erro ao buscar clientes")
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || "Erro ao buscar clientes")
     } finally {
       setLoading(false)
     }

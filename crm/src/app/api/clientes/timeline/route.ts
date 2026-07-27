@@ -10,7 +10,7 @@ type TimelineEvent = {
   status: string | null
   valor: number | null
   link: string | null
-  metadata: Record<string, any>
+  metadata: Record<string, unknown>
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -94,7 +94,7 @@ export async function GET(req: Request) {
 
   // 2. Conciliações (via importações linked)
   if (importacoes && importacoes.length > 0 && (!tipo || tipo === "conciliacao")) {
-    const importIds = importacoes.map((i: any) => i.id)
+    const importIds = importacoes.map((i: { id: string }) => i.id)
 
     const [concA, concB] = await Promise.all([
       admin.from("conciliacoes")
@@ -110,14 +110,14 @@ export async function GET(req: Request) {
     ])
 
     const seen = new Set<string>()
-    const conciliacoes = [...(concA.data || []), ...(concB.data || [])].filter((c: any) => {
+    const conciliacoes = [...(concA.data || []), ...(concB.data || [])].filter((c: { id: string }) => {
       if (seen.has(c.id)) return false
       seen.add(c.id)
       return true
     })
 
     if (conciliacoes) {
-      for (const c of conciliacoes as any[]) {
+      for (const c of conciliacoes) {
         if (status && c.status !== status) continue
         events.push({
           id: `conc-${c.id}`,
@@ -159,7 +159,7 @@ export async function GET(req: Request) {
         .select("matricula")
         .ilike("cpf", `%${cpf.replace(/\D/g, "")}%`)
         .not("matricula", "is", null)
-      const matriculasFromCpf = [...new Set((impCpf || []).map((i: any) => i.matricula).filter(Boolean))]
+      const matriculasFromCpf = [...new Set((impCpf || []).map((i: { matricula: string | null }) => i.matricula).filter(Boolean))]
       if (matriculasFromCpf.length > 0) {
         compQuery = compQuery.contains("matriculas", matriculasFromCpf)
       }
@@ -168,7 +168,7 @@ export async function GET(req: Request) {
     const { data: comprovantes } = await compQuery.order("data_hora", { ascending: false })
 
     if (comprovantes) {
-      for (const comp of comprovantes as any[]) {
+      for (const comp of comprovantes) {
         events.push({
           id: `comp-${comp.id}`,
           tipo: "comprovante",

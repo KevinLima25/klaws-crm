@@ -22,10 +22,10 @@ export async function POST(request: Request) {
       category,
       label: geminiService.getCategoryLabel(category),
     })
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[AI Classify] Error:", err)
     return Response.json(
-      { error: "CLASSIFY_FAILED", message: err.message },
+      { error: "CLASSIFY_FAILED", message: err instanceof Error ? err.message : String(err) },
       { status: 500 },
     )
   }

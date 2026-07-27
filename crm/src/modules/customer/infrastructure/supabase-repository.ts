@@ -3,6 +3,7 @@ import type {
   CustomerRepository,
   CustomerSearchInput,
 } from "../application/contracts"
+import type { CustomerSummary } from "../types"
 import {
   normalizeCpf,
   normalizeEnrollment,
@@ -46,7 +47,7 @@ export class SupabaseCustomerRepository implements CustomerRepository {
         .or(`contact_value.ilike.%${clean}%,normalized_value.ilike.%${clean}%`)
         .limit(limit)
       if (data && data.length > 0) {
-        return this.getSummariesByIds(data.map((r: any) => r.customer_id))
+        return this.getSummariesByIds(data.map((r: Record<string, unknown>) => r.customer_id as string))
       }
     }
 
@@ -58,7 +59,7 @@ export class SupabaseCustomerRepository implements CustomerRepository {
         .ilike("normalized_value", input.email.trim().toLowerCase())
         .limit(limit)
       if (data && data.length > 0) {
-        return this.getSummariesByIds(data.map((r: any) => r.customer_id))
+        return this.getSummariesByIds(data.map((r: Record<string, unknown>) => r.customer_id as string))
       }
     }
 
@@ -70,7 +71,7 @@ export class SupabaseCustomerRepository implements CustomerRepository {
         .limit(limit)
         .range(offset, offset + limit - 1)
       if (data && data.length > 0) {
-        return this.getSummariesByIds(data.map((r: any) => r.id))
+        return this.getSummariesByIds(data.map((r: Record<string, unknown>) => r.id as string))
       }
     }
 
@@ -183,16 +184,16 @@ export class SupabaseCustomerRepository implements CustomerRepository {
 
     if (!data) return []
 
-    return data.map((row: any) => ({
-      id: row.id,
-      fullName: row.full_name,
-      socialName: row.social_name ?? null,
+    return data.map((row: Record<string, unknown>) => ({
+      id: row.id as string,
+      fullName: row.full_name as string,
+      socialName: (row.social_name as string | null) ?? null,
       maskedCpf: row.cpf
-        ? `${row.cpf.slice(0, 3)}.***.***-${row.cpf.slice(-2)}`
+        ? `${(row.cpf as string).slice(0, 3)}.***.***-${(row.cpf as string).slice(-2)}`
         : null,
-      status: row.status,
-      primaryEnrollment: row.primary_enrollment?.enrollment_number ?? null,
-      primaryPhone: row.primary_phone?.contact_value ?? null,
-    }))
+      status: row.status as string,
+      primaryEnrollment: ((row.primary_enrollment as Record<string, unknown>)?.enrollment_number as string) ?? null,
+      primaryPhone: ((row.primary_phone as Record<string, unknown>)?.contact_value as string) ?? null,
+    })) as CustomerSummary[]
   }
 }

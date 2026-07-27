@@ -27,7 +27,7 @@ export type NormalizationResult = {
   errors: ValidationError[]
 }
 
-export function normalize(rows: any[], origem: string, arquivo_nome: string): NormalizationResult {
+export function normalize(rows: Record<string, unknown>[], origem: string, arquivo_nome: string): NormalizationResult {
   const result: NormalizationResult = { rows: [], errors: [] }
   for (let i = 0; i < rows.length; i++) {
     const raw = rows[i]
@@ -37,8 +37,8 @@ export function normalize(rows: any[], origem: string, arquivo_nome: string): No
   return result
 }
 
-function normalizeRow(raw: any, origem: string, arquivo_nome: string, index: number, errors: ValidationError[]): NormalizedRow | null {
-  const linha_original = raw.linha_original || JSON.stringify(raw)
+function normalizeRow(raw: Record<string, unknown>, origem: string, arquivo_nome: string, index: number, errors: ValidationError[]): NormalizedRow | null {
+  const linha_original = (raw.linha_original as string) || JSON.stringify(raw)
 
   const matricula = normalizeTexto(raw.matricula)?.toUpperCase() || null
   const nome = normalizeNome(raw.nome)
@@ -68,18 +68,18 @@ function normalizeRow(raw: any, origem: string, arquivo_nome: string, index: num
   }
 }
 
-function normalizeTexto(val: any): string | null {
+function normalizeTexto(val: unknown): string | null {
   if (val === null || val === undefined || val === '') return null
   return String(val).trim().replace(/\s+/g, ' ').replace(/[\x00-\x1F]/g, '') || null
 }
 
-function normalizeNome(val: any): string | null {
+function normalizeNome(val: unknown): string | null {
   const t = normalizeTexto(val)
   if (!t) return null
   return t.replace(/\s+/g, ' ')
 }
 
-function normalizeCpf(val: any, index: number, errors: ValidationError[]): string | null {
+function normalizeCpf(val: unknown, index: number, errors: ValidationError[]): string | null {
   const t = normalizeTexto(val)
   if (!t) return null
   const digits = t.replace(/[^\d]/g, '')
@@ -90,7 +90,7 @@ function normalizeCpf(val: any, index: number, errors: ValidationError[]): strin
   return digits
 }
 
-function normalizeValor(val: any, index: number, errors: ValidationError[]): number | null {
+function normalizeValor(val: unknown, index: number, errors: ValidationError[]): number | null {
   if (val === null || val === undefined || val === '') return null
 
   if (typeof val === 'number' && !isNaN(val)) return Math.round(val * 100) / 100
@@ -120,7 +120,7 @@ function normalizeValor(val: any, index: number, errors: ValidationError[]): num
   return Math.round(num * 100) / 100
 }
 
-function normalizeData(val: any, index: number, errors: ValidationError[]): string | null {
+function normalizeData(val: unknown, index: number, errors: ValidationError[]): string | null {
   if (val === null || val === undefined || val === '') return null
 
   let d = String(val).trim()

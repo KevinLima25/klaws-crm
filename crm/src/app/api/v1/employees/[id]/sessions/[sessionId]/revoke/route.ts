@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseEmployeeRepository } from "@/modules/employee/infrastructure/supabase-repository"
 import { SupabaseEffectivePermissionService } from "@/modules/employee/security/effective-permissions"
@@ -24,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const repo = new SupabaseEmployeeRepository(supabase)
     await repo.revokeSession({ employeeId: id, sessionId, reason: reason ?? "Revogado por administrador", actorEmployeeId: actor.employeeId })
     return apiOk({ status: "revoked" })
-  } catch (err: any) {
-    return apiError("SESSION_REVOKE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("SESSION_REVOKE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

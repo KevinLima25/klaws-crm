@@ -57,6 +57,7 @@ describe("selectPrompt", () => {
   })
 
   it("returns unknown prompt for unrecognized category (falls back to desconhecido)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const fn = selectPrompt("unknown" as any)
     const result = fn(makeCtx({ documentCategory: "desconhecido", ocr: { rawText: "texto qualquer", confidence: 0.3, engine: "test", fileName: "estranho.txt", fileType: "text/plain", fileSize: 100 } }))
     expect(result).toContain("não foi possível classificar")

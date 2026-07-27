@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       .in("status", ["scheduled", "confirmed"])
 
     const dayOfWeek = new Date(date).getUTCDay()
-    const dayRule = (rules ?? []).find((r: any) => r.weekday === dayOfWeek)
+    const dayRule = (rules ?? []).find((r: { weekday: number }) => r.weekday === dayOfWeek)
 
     if (!dayRule) return apiOk({ slots: [] })
 
@@ -45,17 +45,17 @@ export async function GET(request: Request) {
 
       if (!isValidSlot(startStr, endStr, dayRule)) continue
 
-      const conflict = (existing ?? []).some((e: any) => e.starts_at === startStr)
+      const conflict = (existing ?? []).some((e: { starts_at: string }) => e.starts_at === startStr)
       slots.push({ start: startStr, end: endStr, available: !conflict })
     }
 
     return apiOk({ date, slots, maxDaily: dayRule.max_daily_appointments })
-  } catch (err: any) {
-    return apiError("AVAILABILITY_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("AVAILABILITY_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }
 
-function isValidSlot(start: string, end: string, rule: any): boolean {
+function isValidSlot(start: string, end: string, rule: { start_time: string; end_time: string }): boolean {
   const [sh, sm] = rule.start_time.split(":").map(Number)
   const [eh, em] = rule.end_time.split(":").map(Number)
   const startMin = sh * 60 + sm

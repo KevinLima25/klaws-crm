@@ -46,6 +46,6 @@ export class SupabaseEffectivePermissionService implements EffectivePermissionSe
       .eq("role_id", assignment.role_id)
 
     if (!data) return false
-    return data.some((rp: any) => rp.permission?.code === input.permissionCode)
+    return data.some((rp: Record<string, unknown>) => (rp.permission as Record<string, unknown>)?.code === input.permissionCode)
   }
 }

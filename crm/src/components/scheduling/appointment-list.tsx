@@ -43,11 +43,12 @@ export function AppointmentList({ date }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true)
     setError(null)
     schedulingFetch<AppointmentItem[]>(`/api/v1/appointments?date=${date}`)
       .then(setAppointments)
-      .catch((err) => setError(err.message))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setLoading(false))
   }, [date])
 

@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ status: "ok", message: "Senha atualizada com sucesso!" })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Erro interno do servidor" }, { status: 500 })
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Erro interno do servidor" }, { status: 500 })
   }
 }

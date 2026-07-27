@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -37,7 +37,7 @@ type ConciliacaoRow = {
   data_origem: string | null
   data_destino: string | null
   motivo: string | null
-  divergencias: any
+  divergencias: unknown
   conferido: boolean
   lote_execucao: string
   created_at: string
@@ -70,19 +70,6 @@ export default function ConciliacaoPage() {
 
   const limit = 50
 
-  const loadData = useCallback(async () => {
-    try {
-      let url = `/api/conciliacao?page=${page}&limit=${limit}`
-      if (statusFilter) url += `&status=${statusFilter}`
-      const res = await fetch(url)
-      if (res.ok) {
-        const data = await res.json()
-        setRows(data.data || [])
-        setTotal(data.total || 0)
-      }
-    } catch {}
-  }, [page, statusFilter])
-
   useEffect(() => {
     async function init() {
       const supabase = createClient()
@@ -113,8 +100,41 @@ export default function ConciliacaoPage() {
   }, [])
 
   useEffect(() => {
-    if (hasAccess) loadData()
-  }, [hasAccess, loadData])
+    if (!hasAccess) return
+
+    let cancelled = false
+
+    const load = async () => {
+      try {
+        let url = `/api/conciliacao?page=${page}&limit=${limit}`
+        if (statusFilter) url += `&status=${statusFilter}`
+        const res = await fetch(url)
+        if (res.ok) {
+          const data = await res.json()
+          if (!cancelled) {
+            setRows(data.data || [])
+            setTotal(data.total || 0)
+          }
+        }
+      } catch {}
+    }
+
+    load()
+    return () => { cancelled = true }
+  }, [hasAccess, page, statusFilter])
+
+  async function loadData() {
+    try {
+      let url = `/api/conciliacao?page=${page}&limit=${limit}`
+      if (statusFilter) url += `&status=${statusFilter}`
+      const res = await fetch(url)
+      if (res.ok) {
+        const data = await res.json()
+        setRows(data.data || [])
+        setTotal(data.total || 0)
+      }
+    } catch {}
+  }
 
   async function handleExecutar() {
     setExecutando(true)

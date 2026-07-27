@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseEmployeeRepository } from "@/modules/employee/infrastructure/supabase-repository"
 import { resolveEmployeeContext } from "@/modules/employee/auth/resolve-employee-context"
@@ -21,8 +20,8 @@ export async function GET(request: Request) {
       offset: Number(searchParams.get("offset")) || 0,
     })
     return apiOk(results)
-  } catch (err: any) {
-    return apiError("EMPLOYEES_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("EMPLOYEES_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
 
@@ -43,10 +42,11 @@ export async function POST(request: Request) {
       hiredAt: body.hiredAt,
     })
     return apiOk(result, 201)
-  } catch (err: any) {
-    if (err.message?.includes("uq_employee_internal_enrollment")) {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (msg.includes("uq_employee_internal_enrollment")) {
       return apiError("DUPLICATE_ENROLLMENT", "Matrícula já existe", 409)
     }
-    return apiError("EMPLOYEE_CREATE_FAILED", err.message, 500)
+    return apiError("EMPLOYEE_CREATE_FAILED", msg, 500)
   }
 }

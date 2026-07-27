@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import type { DocumentProcessingPort } from "../application/contracts"
 
 export class N8nProcessingPort implements DocumentProcessingPort {
@@ -7,8 +8,7 @@ export class N8nProcessingPort implements DocumentProcessingPort {
     processingType: string
   }): Promise<{ jobId: string }> {
     // TODO: enfileirar no n8n via webhook
-    const crypto = require("node:crypto")
-    const jobId = crypto.randomUUID()
+    const jobId = randomUUID()
     return { jobId }
   }
 }

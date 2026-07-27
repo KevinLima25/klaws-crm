@@ -16,7 +16,7 @@ export async function POST(
     const repo = new SupabaseDocumentRepository(supabase)
     await repo.updateStatus({ documentId: id, status: "active", actorEmployeeId: actor.employeeId })
     return apiOk({ restored: true })
-  } catch (err: any) {
-    return apiError("RESTORE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("RESTORE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

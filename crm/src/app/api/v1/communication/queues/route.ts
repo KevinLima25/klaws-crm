@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { apiOk, apiError } from "@/modules/communication/api/http"
 
@@ -13,7 +12,7 @@ export async function GET() {
 
     if (error) throw error
     return apiOk(data)
-  } catch (err: any) {
-    return apiError("QUEUES_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("QUEUES_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

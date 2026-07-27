@@ -14,7 +14,7 @@ export async function POST(
     const repo = new SupabaseDocumentRepository(supabase)
     await repo.revokeShare(shareId)
     return apiOk({ revoked: true })
-  } catch (err: any) {
-    return apiError("SHARE_REVOKE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("SHARE_REVOKE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

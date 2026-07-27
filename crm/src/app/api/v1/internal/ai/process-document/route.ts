@@ -48,10 +48,10 @@ export async function POST(request: Request) {
     }
 
     return Response.json(response)
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[AI Process] Error:", err)
     return Response.json(
-      { error: "PROCESS_FAILED", message: err.message },
+      { error: "PROCESS_FAILED", message: err instanceof Error ? err.message : String(err) },
       { status: 500 },
     )
   }

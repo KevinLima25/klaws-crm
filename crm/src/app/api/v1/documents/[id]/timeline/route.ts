@@ -17,7 +17,7 @@ export async function GET(
       .order("created_at", { ascending: false })
     if (error) throw error
     return apiOk(data ?? [])
-  } catch (err: any) {
-    return apiError("TIMELINE_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("TIMELINE_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

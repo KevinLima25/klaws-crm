@@ -14,7 +14,7 @@ import {
   SlidersHorizontal,
   ArrowUpDown,
   Plus,
-  MoreHorizontal,
+
   Bell,
   HelpCircle,
   Paperclip,
@@ -58,12 +58,19 @@ export function ChatInterfaceV2() {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(async ({ data }) => {
       if (data.user) {
         setUserId(data.user.id)
         setUserName(data.user.user_metadata?.name || data.user.email?.split('@')[0] || "")
         setUserCargo(data.user.user_metadata?.cargo || "")
-        loadMessages(data.user.id)
+        const supabase2 = createClient()
+        const { data: msgs } = await supabase2
+          .from("chat_messages")
+          .select("*")
+          .eq("user_id", data.user.id)
+          .order("created_at", { ascending: true })
+          .limit(100)
+        if (msgs) setMessages(msgs)
       }
     })
   }, [])
@@ -73,17 +80,6 @@ export function ChatInterfaceV2() {
       scrollRef.current.scrollIntoView({ behavior: "smooth" })
     }
   }, [messages])
-
-  async function loadMessages(uid: string) {
-    const supabase = createClient()
-    const { data } = await supabase
-      .from("chat_messages")
-      .select("*")
-      .eq("user_id", uid)
-      .order("created_at", { ascending: true })
-      .limit(100)
-    if (data) setMessages(data)
-  }
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || [])
@@ -133,15 +129,29 @@ export function ChatInterfaceV2() {
         formData.append("files", file)
       }
 
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 90000)
+
       const response = await fetch(process.env.NEXT_PUBLIC_N8N_WEBHOOK_URL!, {
         method: "POST",
         body: formData,
+        signal: controller.signal,
       })
+
+      clearTimeout(timeout)
 
       let botReply = ""
       try {
         const data = await response.json()
-        botReply = Array.isArray(data) ? data[0]?.text || "" : data.text || ""
+        const extract = (d: unknown): string => {
+          if (Array.isArray(d)) return extract(d[0])
+          if (d && typeof d === "object") {
+            const obj = d as Record<string, unknown>
+            return (obj.text as string) || (obj.output as string) || (obj.resposta as string) || ""
+          }
+          return ""
+        }
+        botReply = extract(data)
       } catch {
         botReply = await response.text()
       }

@@ -125,7 +125,7 @@ export async function POST(request: Request) {
       totalReceipts: (receipts ?? []).length,
       totalMatches: matches.length,
     })
-  } catch (err: any) {
-    return apiError("RECONCILIATION_RUN_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("RECONCILIATION_RUN_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

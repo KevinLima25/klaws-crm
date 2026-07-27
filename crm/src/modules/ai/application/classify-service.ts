@@ -50,8 +50,8 @@ export function classifyDocument(ocrText: string, fileName: string): DocumentCat
   const hasNumbers = /\d/.test(ocrText)
   const hasCurrency = /[R$\d,.]/.test(lower)
   const isSpreadsheet = ["xls", "xlsx", "csv"].includes(ext)
-  const isImage = ["jpg", "jpeg", "png", "webp"].includes(ext)
-  const isPdf = ext === "pdf"
+  // const isImage = ["jpg", "jpeg", "png", "webp"].includes(ext)
+  // const isPdf = ext === "pdf"
 
   if (isSpreadsheet) return "planilha"
 

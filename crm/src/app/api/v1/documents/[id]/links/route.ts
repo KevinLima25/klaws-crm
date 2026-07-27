@@ -21,7 +21,7 @@ export async function POST(
       createdByEmployeeId: actor.employeeId,
     })
     return apiOk(result, 201)
-  } catch (err: any) {
-    return apiError("LINK_CREATE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("LINK_CREATE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

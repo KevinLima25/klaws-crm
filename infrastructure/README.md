@@ -67,6 +67,19 @@ docker compose build --no-cache n8n
 docker compose up -d --force-recreate n8n
 ```
 
+## Variáveis de Ambiente
+
+| Variável | Obrigatória | Descrição |
+|----------|-------------|-----------|
+| `N8N_ENCRYPTION_KEY` | Sim | Chave de criptografia do n8n |
+| `COMPROVANTE_WEBHOOK_URL` | Sim | URL do webhook do Agente Comprovante (workflow `WFCRM001comp01_ai`). Local: `http://localhost:5678/webhook/comprovante`; Railway: URL pública/interna do n8n seguida de `/webhook/comprovante` |
+| `OCR_SPACE_API_KEY` | Sim | API key do OCR.Space |
+| `WAHA_DASHBOARD_USERNAME` | Condicional | Usuário dashboard WAHA |
+| `WAHA_DASHBOARD_PASSWORD` | Condicional | Senha dashboard WAHA |
+| `WAHA_API_KEY` | Condicional | API key WAHA |
+
+> **Nota Railway/cloud:** No ambiente cloud, `COMPROVANTE_WEBHOOK_URL` deve apontar para a URL interna do serviço n8n (ex: `http://n8n:5678/webhook/comprovante`) ou URL pública. O workflow `WFCRM001chat01` usa esta variável para encaminhar comprovantes ao workflow `WFCRM001comp01_ai`. Se não configurada, o chat retorna o erro: `"COMPROVANTE_WEBHOOK_URL nao configurada"`.
+
 ## Backup
 
 ### n8n workflows

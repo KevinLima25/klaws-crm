@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Search, User, FileText, Activity, ScanLine, ArrowRight, AlertTriangle, CheckCircle2, XCircle, Clock, Filter, X, Calendar } from "lucide-react"
+import { Search, User, FileText, Activity, ScanLine, ArrowRight, AlertTriangle, Clock, Filter, Calendar } from "lucide-react"
 import { PageHeader } from "@/components/page-header"
 import { LoadingState } from "@/components/loading-state"
 import { EmptyState } from "@/components/empty-state"
@@ -15,7 +15,7 @@ type TimelineEvent = {
   status: string | null
   valor: number | null
   link: string | null
-  metadata: Record<string, any>
+  metadata: Record<string, unknown>
 }
 
 type ClienteInfo = {
@@ -96,7 +96,6 @@ export default function TimelinePage() {
   const [searched, setSearched] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tipoFilter, setTipoFilter] = useState("")
-  const [showFilters, setShowFilters] = useState(false)
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -119,8 +118,8 @@ export default function TimelinePage() {
       const data = await res.json()
       setEvents(data.events || [])
       setCliente(data.cliente || null)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err))
       setEvents([])
       setCliente(null)
     } finally {

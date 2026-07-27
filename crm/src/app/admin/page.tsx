@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Key, User, RefreshCw, Plus, CheckCircle2, AlertCircle, X, Eye, EyeOff, Power } from "lucide-react"
+import { Key, User, RefreshCw, Plus, CheckCircle2, AlertCircle, X, Eye, EyeOff } from "lucide-react"
 import { PageHeader } from "@/components/page-header"
 import { LoadingState } from "@/components/loading-state"
 import { EmptyState } from "@/components/empty-state"
@@ -131,7 +131,7 @@ export default function AdminPage() {
       const data = await res.json()
       if (res.ok) {
         setResetMessage({ type: "success", text: `Senha de ${selectedUser.name || selectedUser.email} atualizada!` })
-        setNewPassword(""), setConfirmPassword("")
+        setNewPassword(""); setConfirmPassword("")
         setTimeout(() => setSelectedUser(null), 1500)
       } else {
         setResetMessage({ type: "error", text: data.error || "Erro ao redefinir a senha." })
