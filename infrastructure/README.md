@@ -81,7 +81,7 @@ Copy-Item "C:\KLAWS\infrastructure\n8n\data\database.sqlite" "C:\KLAWS\infrastru
 
 ## Rollback
 
-Ver `.ai/reports/INFRA_ROLLBACK_PLAN.md` para procedimento completo de rollback.
+Ver `.ai/obsolete/INFRA_ROLLBACK_PLAN.md` para procedimento completo de rollback.
 
 ## Estrutura de Diretórios
 

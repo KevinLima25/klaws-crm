@@ -1,0 +1,11 @@
+{
+  "name": "KLAWS | COMM | 003 | Outbound Message",
+  "nodes": [],
+  "connections": {},
+  "active": false,
+  "settings": {},
+  "meta": {
+    "release": "007.1",
+    "status": "template"
+  }
+}

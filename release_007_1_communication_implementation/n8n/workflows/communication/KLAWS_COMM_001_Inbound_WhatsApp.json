@@ -1,0 +1,11 @@
+{
+  "name": "KLAWS | COMM | 001 | Inbound WhatsApp",
+  "nodes": [],
+  "connections": {},
+  "active": false,
+  "settings": {},
+  "meta": {
+    "release": "007.1",
+    "status": "template"
+  }
+}

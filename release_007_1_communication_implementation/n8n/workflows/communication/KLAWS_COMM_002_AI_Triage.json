@@ -1,0 +1,12 @@
+{
+  "name": "KLAWS | COMM | 002 | AI Triage",
+  "nodes": [],
+  "connections": {},
+  "active": false,
+  "settings": {},
+  "meta": {
+    "release": "007.1",
+    "status": "template",
+    "criticalRule": "Consultar o estado atual antes de cada resposta. Encerrar sem envio quando mode=human ou mode=closed."
+  }
+}

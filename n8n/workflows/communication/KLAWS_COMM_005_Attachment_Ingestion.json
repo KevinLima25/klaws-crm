@@ -1,0 +1,85 @@
+{
+  "name": "KLAWS | COMM | 005 | Attachment Ingestion",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "communication/attachment",
+        "responseMode": "onReceived",
+        "responseData": "noResponseBody",
+        "options": {}
+      },
+      "id": "webhook-attachment",
+      "name": "Webhook Anexo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.body.message;\nconst media = msg?.imageMessage || msg?.documentMessage || msg?.audioMessage || msg?.videoMessage || null;\n\nif (!media) {\n  return [{ json: { error: 'NO_MEDIA', message: 'Mensagem não contém mídia' } }];\n}\n\nconst mediaKey = media.id || media.fileSha256 || $input.body.key?.id;\nconst mimeType = media.mimetype || '';\nconst fileName = media.fileName || `attachment_${mediaKey}`;\nconst isHeavyFile = mimeType.startsWith('video/') || \n  (media.fileLength && parseInt(media.fileLength) > 10 * 1024 * 1024);\n\nreturn [{\n  json: {\n    mediaKey,\n    mimeType,\n    fileName,\n    isHeavyFile,\n    directUpload: !isHeavyFile,\n    conversationId: $input.body.conversationId || ''\n  }\n}];"
+      },
+      "id": "classify-attachment",
+      "name": "Classificar Anexo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const attachment = $json;\nif (attachment.isHeavyFile) {\n  // Files > 10MB go to Google Drive\n  return [{ json: { ...attachment, storage: 'google_drive' } }];\n}\nreturn [{ json: { ...attachment, storage: 'supabase' } }];"
+      },
+      "id": "route-storage",
+      "name": "Rotear Armazenamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const attachment = $json;\nconst metadata = {\n  storage: attachment.storage,\n  mimeType: attachment.mimeType,\n  fileName: attachment.fileName,\n  fileSize: attachment.fileLength || 0\n};\n\nreturn [{ json: { ...attachment, metadata } }];"
+      },
+      "id": "prepare-metadata",
+      "name": "Preparar Metadados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CRM_BASE_URL }}/api/v1/communication/conversations/{{ $json.conversationId }}/attachments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "mediaKey", "value": "={{ $json.mediaKey }}" },
+            { "name": "fileName", "value": "={{ $json.fileName }}" },
+            { "name": "mimeType", "value": "={{ $json.mimeType }}" },
+            { "name": "storage", "value": "={{ $json.storage }}" },
+            { "name": "metadata", "value": "={{ $json.metadata }}" }
+          ]
+        },
+        "options": { "timeout": 5000 }
+      },
+      "id": "register-attachment",
+      "name": "Registrar Anexo no CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "webhook-attachment": { "main": [[{ "node": "classify-attachment", "type": "main", "index": 0 }]] },
+    "classify-attachment": { "main": [[{ "node": "route-storage", "type": "main", "index": 0 }]] },
+    "route-storage": { "main": [[{ "node": "prepare-metadata", "type": "main", "index": 0 }]] },
+    "prepare-metadata": { "main": [[{ "node": "register-attachment", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "timezone": "America/Sao_Paulo" },
+  "meta": {
+    "release": "007.1",
+    "status": "template",
+    "description": "Recebe anexos, classifica por tamanho (Drive para >10MB, Supabase para <10MB), registra metadados no CRM"
+  }
+}

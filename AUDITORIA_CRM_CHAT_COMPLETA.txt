@@ -1,0 +1,899 @@
+# 01_RESUMO.md — CRM Chat (Simplified Webhook) — WFCRM001chat01
+
+## Identificação
+- **Nome**: CRM Chat (Simplified Webhook)
+- **ID Interno**: WFCRM001chat01
+- **Versão Ativa**: 4f5940f8-1230-4501-aedb-3ce706528bd0
+- **Status**: Ativo (produção)
+- **Nós**: 21
+- **Última Atualização**: 2026-07-21T17:51:44.025804
+
+## Objetivo do Workflow
+Workflow principal do chat CRM. Recebe mensagens do frontend via webhook, roteia por tipo de mídia, detecta comprovantes, encaminha para processamento OCR, e processa texto via IA (Gemini) com ferramentas de Google Calendar.
+
+---
+
+## 1. Quem Chama Este Workflow
+
+| Origem | Mecanismo | Endpoint |
+|--------|-----------|----------|
+| **Frontend React (Chat v2)** | POST via Next.js rewrite | `/api/webhook/crm-chat` → `http://n8n:5678/webhook/crm-chat` |
+| **WAHA Webhook (WhatsApp)** | HTTP POST interno (n8n → n8n) | `http://localhost:5678/webhook/crm-chat` |
+
+**WAHA Webhook** (workflow `8SXdF8J3lkwJOJXH`) encaminha mensagens WhatsApp normalizadas para este workflow com `source=whatsapp`, `user_id=from`, `message=body.message`.
+
+---
+
+## 2. Webhook Utilizado
+
+| Parâmetro | Valor |
+|-----------|-------|
+| **Método** | POST |
+| **Path** | `/crm-chat` |
+| **Response Mode** | `lastNode` |
+| **Webhook ID** | `wh_crm_1784660989708` |
+| **Autenticação** | Nenhuma (exposto publicamente via porta 5678) |
+
+---
+
+## 3. Entradas Aceitas
+
+### Via FormData (Frontend)
+```json
+{
+  "user_id": "string (obrigatório)",
+  "message": "string (texto da mensagem)",
+  "files": "binary (opcional - imagem/PDF)",
+  "name": "string (opcional)",
+  "cargo": "string (opcional)",
+  "source": "string (opcional, default: 'web')"
+}
+```
+
+### Via JSON (WAHA Webhook)
+```json
+{
+  "user_id": "string (número WhatsApp)",
+  "message": "string (texto da mensagem)",
+  "_file_type": "text|image|pdf|audio|video",
+  "_file_name": "string (opcional)",
+  "source": "whatsapp"
+}
+```
+
+### Tipos de Mídia Suportados
+| Tipo | `_file_type` | MIME Types | Extensões |
+|------|--------------|------------|-----------|
+| **Texto** | `text` | — | — |
+| **Imagem** | `image` | `image/jpeg`, `image/png`, `image/jpg` | `.jpg`, `.jpeg`, `.png` |
+| **PDF** | `pdf` | `application/pdf` | `.pdf` |
+| **Áudio** | `audio` | `audio/*` | — |
+| **Vídeo** | `video` | `video/*` | — |
+| **Planilha** | Não suportado diretamente | — | — |
+
+> **Nota**: Planilhas (.xls, .xlsx, .csv) são bloqueadas no **frontend** (`validateFile`), mas se chegarem ao n8n não há roteamento específico.
+
+---
+
+## 4. Identificação do Tipo de Entrada
+
+Realizada em **cascata** via nós `IF` sequenciais (ordem de prioridade):
+
+1. **`Router: Imagem?`** — `{{ $json.body._file_type || $json.body.file_type || "text" }} == "image"`
+2. **`Router: PDF?`** — `== "pdf"`
+3. **`Router: Audio?`** — `== "audio"`
+4. **`Router: Video?`** — `== "video"`
+5. **Default (texto)** — cai no nó `DADOS` → `AI Agent`
+
+**Detecção de Comprovante** (nó `Detectar Comprovante`):
+- Verifica MIME type válido (`image/jpeg`, `image/png`, `image/jpg`, `application/pdf`)
+- Verifica extensão válida (`.jpg`, `.jpeg`, `.png`, `.pdf`)
+- Procura **keywords** no nome do arquivo: `comprovante`, `boleto`, `pagamento`, `depósito`, `extrato`, `recibo`, `pix`, `transferência`, `holerite`, `rendimento`, `notafiscal`, `nf`, `fatura`, `mensalidade`, `contribuição`
+
+---
+
+## 5. Decisão de Roteamento
+
+```mermaid
+flowchart TD
+    A[Webhook] --> B[Salvar no Buffer]
+    B --> C[Detectar Comprovante]
+    C --> D{É Comprovante?}
+    D -->|Sim| E[Enviar para Agente Comprovante]
+    D -->|Não| F{Imagem?}
+    F -->|Sim| G[OCR_PENDING Imagem]
+    F -->|Não| H{PDF?}
+    H -->|Sim| I[OCR_PENDING PDF]
+    H -->|Não| J{Áudio?}
+    J -->|Sim| K[AUDIO_PENDING]
+    J -->|Não| L{Vídeo?}
+    L -->|Sim| M[VIDEO_PENDING]
+    L -->|Não| N[DADOS → AI Agent]
+```
+
+---
+
+## 6. Workflows Chamados
+
+| Workflow Destino | Trigger | Método | Payload |
+|------------------|---------|--------|---------|
+| **Agente_Comprovante** (`WFCRM001comp01`) | Nó `Enviar para Agente Comprovante` | POST HTTP | `{ user_id, message, file_base64, file_name, file_type }` |
+| **Google Calendar** | AI Agent (ferramentas) | API OAuth2 | Via `VERIFICAR AGENDA`, `Criar Evento`, `Delete an event` |
+
+---
+
+## 7. APIs Externas Chamadas
+
+| API | Credencial | Uso |
+|-----|------------|-----|
+| **Google Gemini (Gemini 3.6 Flash)** | `googlePalmApi` (id: `SHCrSearl3r2JwZp`) | LLM do AI Agent |
+| **Google Calendar** | `googleCalendarOAuth2Api` (id: `2oseAt8crzIC3A6h`) | Consultar/criar/cancelar agendamentos |
+| **n8n Self-call** | — | POST `http://localhost:5678/webhook/comprovante` |
+
+---
+
+## 8. Resposta ao Frontend
+
+- **Modo**: `responseMode=lastNode`
+- **Nó Final**: `Format Response`
+- **Formato**:
+```json
+{
+  "text": "string (resposta da IA ou mensagem de fallback)"
+}
+```
+- **Fallback** (quando IA falha): `"No momento o assistente esta temporariamente indisponivel devido ao limite de requisicoes da IA. Sua mensagem foi recebida. Tente novamente em alguns instantes."`
+- **Timeout**: Sem timeout explícito no webhook (depende do LLM e ferramentas)
+
+---
+
+## Credenciais Utilizadas
+| Tipo | ID | Nome |
+|------|-----|------|
+| `googlePalmApi` | `SHCrSearl3r2JwZp` | Google Gemini(PaLM) Api account |
+| `googleCalendarOAuth2Api` | `2oseAt8crzIC3A6h` | Google Calendar account |
+
+---
+
+## Variáveis de Ambiente
+- `GEMINI_API_KEY` (via docker-compose, injetada na credencial `googlePalmApi`)
+
+---
+
+## Observações Gerais
+- Workflow mais complexo e crítico do sistema
+- Roteia por tipo de mídia **antes** da IA
+- Chamado tanto pelo frontend React quanto pelo WAHA Webhook
+- **Não exportado no repositório** — apenas existe no banco SQLite do n8n
+- Versão no repositório (`WFCRM001comp01_ai.json`) é do **Agente Comprovante**, não deste workflow
+# 02_MAPA_DO_FLUXO.md — Diagrama do CRM Chat (Simplified Webhook)
+
+---
+
+## Diagrama Mermaid (Visualização Completa)
+
+```mermaid
+flowchart TD
+    %% ==== ESTILOS ====
+    classDef webhook fill:#1f77b4,color:#fff,stroke:#333,stroke-width:2px
+    classDef code fill:#ff7f0e,color:#fff,stroke:#333,stroke-width:1px
+    classDef setNode fill:#2ca02c,color:#fff,stroke:#333,stroke-width:1px
+    classDef agent fill:#d62728,color:#fff,stroke:#333,stroke-width:2px
+    classDef llm fill:#9467bd,color:#fff,stroke:#333,stroke-width:1px
+    classDef memory fill:#8c564b,color:#fff,stroke:#333,stroke-width:1px
+    classDef tool fill:#e377c2,color:#fff,stroke:#333,stroke-width:1px
+    classDef ifNode fill:#7f7f7f,color:#fff,stroke:#333,stroke-width:1px
+    classDef pending fill:#bcbd22,color:#000,stroke:#333,stroke-width:1px
+    classDef error fill:#d62728,color:#fff,stroke:#333,stroke-width:2px
+    classDef extCall fill:#17becf,color:#fff,stroke:#333,stroke-width:2px,stroke-dasharray: 5 5
+
+    %% ==== ENTRADA ====
+    WEBHOOK[CRM Webhook v2\nPOST /crm-chat\nresponseMode=lastNode\n⚠️ SEM AUTH]
+    BUFFER[Salvar no Buffer\nCode: extrai user_id, message\nfile_name, file_type do body/binary]
+    DETECT[Detectar Comprovante\nCode: valida MIME/ext + keywords\nno filename → eh_comprovante]
+    COMPROVANTE{Router: Comprovante?\n$json.eh_comprovante === true}
+
+    %% ==== ROTEAMENTO MÍDIA (CASCATA) ====
+    IMG{Router: Imagem?\n_file_type == "image"}
+    PDF{Router: PDF?\n_file_type == "pdf"}
+    AUDIO{Router: Audio?\n_file_type == "audio"}
+    VIDEO{Router: Video?\n_file_type == "video"}
+    SPREADSHEET{Router: Planilha?\nMIME/ext spreadsheet\n❌ NÃO EXISTE}
+
+    %% ==== RESPOSTAS PENDING (PLACEHOLDERS) ====
+    OCR_IMG[OCR_PENDING (Imagem)\nSet: "Recebi sua imagem.\nOCR em breve."]
+    OCR_PDF[OCR_PENDING (PDF)\nSet: "Recebi seu PDF.\nOCR em breve."]
+    AUDIO_P[AUDIO_PENDING\nSet: "Recebi seu áudio.\nProcessamento em breve."]
+    VIDEO_P[VIDEO_PENDING\nSet: "Recebi seu vídeo.\nProcessamento em breve."]
+    SHEET_P[SPREADSHEET_PENDING\nSet: "Planilha recebida.\nProcessamento em breve."\n❌ NÓ INEXISTENTE]
+
+    %% ==== FLUXO TEXTO / IA ====
+    DADOS[DADOS\nSet: ID=user_id, NAME=user_id,\nMESSAGE=message, DATE=now BR]
+    AGENT[AI Agent\nLangChain Agent\nGemini 3.6 Flash\nSystem Prompt: Agendamento CDT\n⚠️ continueOnFail=true]
+    FORMAT[Format Response\nSet: text = output || text || fallback]
+    MEMORY[Simple Memory\nsessionKey=$json.ID\ncontextWindow=20]
+
+    %% ==== FERRAMENTAS IA ====
+    CAL_CHECK[VERIFICAR AGENDA\nGoogle Calendar Tool\ngetAll events]
+    CAL_CREATE[Criar Evento\nGoogle Calendar Tool\ncreate event]
+    CAL_DELETE[Delete an Event\nGoogle Calendar Tool\ndelete event]
+
+    %% ==== CHAMADA EXTERNA (FIRE-AND-FORGET) ====
+    SEND_COMP[Enviar para Agente Comprovante\nCode: HTTP POST\nhttp://localhost:5678/webhook/comprovante\npayload: user_id, message,\nfile_base64, file_name, file_type\n⚠️ NÃO AGUARDA RESPOSTA]
+
+    %% ==== CONEXÕES PRINCIPAIS ====
+    WEBHOOK --> BUFFER
+    BUFFER --> DETECT
+    DETECT --> COMPROVANTE
+
+    %% Comprovante detectado → encaminha
+    COMPROVANTE -->|true| SEND_COMP
+    SEND_COMP -.->|FIRE & FORGET\nRESULTADO PERDIDO| EXT_COMP[Agente Comprovante\nWFCRM001comp01\n/webhook/comprovante]
+
+    %% Não comprovante → cascade de mídia
+    COMPROVANTE -->|false| IMG
+    IMG -->|true| OCR_IMG
+    IMG -->|false| PDF
+    PDF -->|true| OCR_PDF
+    PDF -->|false| AUDIO
+    AUDIO -->|true| AUDIO_P
+    AUDIO -->|false| VIDEO
+    VIDEO -->|true| VIDEO_P
+    VIDEO -->|false| DADOS
+
+    %% Planilha (não implementada) cairia aqui
+    %% VIDEO -->|false| SPREADSHEET
+    %% SPREADSHEET -->|true| SHEET_P
+    %% SPREADSHEET -->|false| DADOS
+
+    %% Fluxo texto/IA
+    DADOS --> AGENT
+    AGENT --> FORMAT
+
+    %% Memória anexada (conexão ai_memory)
+    MEMORY -.->|ai_memory\nsessionKey=ID| AGENT
+
+    %% LLM anexado (conexão ai_languageModel)
+    GEMINI[Google Gemini Chat Model\nmodels/gemini-3.6-flash\nCredential: SHCrSearl3r2JwZp\n⚠️ DUPLICADA] -.->|ai_languageModel| AGENT
+
+    %% Tools anexadas (conexões ai_tool)
+    CAL_CHECK -.->|ai_tool| AGENT
+    CAL_CREATE -.->|ai_tool| AGENT
+    CAL_DELETE -.->|ai_tool| AGENT
+
+    %% Resposta final do webhook (lastNode = Format Response)
+    FORMAT -->|responseMode=lastNode\nRETORNA {text}| WEBHOOK
+
+    %% Estilos
+    class WEBHOOK webhook
+    class BUFFER,DETECT,SEND_COMP code
+    class DADOS,OCR_IMG,OCR_PDF,AUDIO_P,VIDEO_P,FORMAT setNode
+    class AGENT agent
+    class GEMINI llm
+    class MEMORY memory
+    class CAL_CHECK,CAL_CREATE,CAL_DELETE tool
+    class COMPROVANTE,IMG,PDF,AUDIO,VIDEO,SPREADSHEET ifNode
+    class OCR_IMG,OCR_PDF,AUDIO_P,VIDEO_P,SHEET_P pending
+    class EXT_COMP extCall
+```
+
+---
+
+## Fluxo Sequencial (Texto)
+
+```
+1. ENTRADA
+   ├─ POST /webhook/crm-chat (FormData ou JSON)
+   ├─ Headers: nenhum obrigatório (⚠️ sem auth)
+   └─ Body: user_id, message, files (binary), _file_type, _file_name, source
+
+2. NORMALIZAÇÃO
+   └─ Salvar no Buffer: extrai campos do body/binary → passa adiante inalterado
+
+3. DETECÇÃO DE COMPROVANTE
+   ├─ Lê MIME/ext do binary OU body._file_type
+   ├─ Keywords: comprovante, boleto, pagamento, depósito, extrato, recibo, pix, transferência, holerite, rendimento, notafiscal, nf, fatura, mensalidade, contribuição
+   └─ Output: eh_comprovante (boolean), file_name, file_type
+
+4. ROTEAMENTO PRINCIPAL
+   ├─ SE eh_comprovante == true
+   │   └─ Enviar para Agente Comprovante (HTTP POST localhost:5678/webhook/comprovante)
+   │       ⚠️ FIRE-AND-FORGET — não aguarda, não retorna resultado ao usuário
+   └─ SE eh_comprovante == false
+       └─ CASCATA DE MÍDIA (ordem fixa):
+           ├─ Imagem? → OCR_PENDING (Imagem)
+           ├─ PDF? → OCR_PENDING (PDF)
+           ├─ Áudio? → AUDIO_PENDING
+           ├─ Vídeo? → VIDEO_PENDING
+           └─ (Planilha? → ❌ NÃO EXISTE → cai em texto)
+               └─ TEXTO PURO → DADOS → AI Agent
+
+5. PROCESSAMENTO IA (TEXTO)
+   ├─ DADOS: monta ID, NAME, MESSAGE, DATE (BR)
+   ├─ AI Agent (LangChain):
+   │   ├─ System Prompt: Agendamento CDT (200+ linhas hardcoded)
+   │   ├─ LLM: Gemini 3.6 Flash (credencial SHCrSearl3r2JwZp)
+   │   ├─ Memória: Simple Memory (sessionKey=ID=user_id, window=20)
+   │   └─ Tools: VERIFICAR AGENDA, Criar Evento, Delete Event (Google Calendar)
+   └─ Format Response: extrai output/text → fallback se vazio/erro
+
+6. RESPOSTA WEBHOOK
+   └─ responseMode=lastNode → retorna { "text": "..." }
+```
+
+---
+
+## Roteamento por Tipo de Entrada (Resposta à Seção "ROTEAMENTO" do Contrato)
+
+| Tipo de Entrada | `_file_type` / MIME | Rota no Workflow | Nó Final | Observação |
+|-----------------|---------------------|------------------|----------|------------|
+| **Texto** | `text` / ausente | `VIDEO?` → false → `DADOS` | `AI Agent` → `Format Response` | Fluxo principal |
+| **Comprovante (Imagem/PDF)** | `image`/`pdf` + keywords no filename | `Detectar Comprovante` → true | `Enviar para Agente Comprovante` | ⚠️ Resultado perdido |
+| **Imagem (não comprovante)** | `image` | `Router: Imagem?` → true | `OCR_PENDING (Imagem)` | Placeholder |
+| **PDF (não comprovante)** | `pdf` | `Router: PDF?` → true | `OCR_PENDING (PDF)` | Placeholder |
+| **Áudio** | `audio` | `Router: Audio?` → true | `AUDIO_PENDING` | Placeholder |
+| **Vídeo** | `video` | `Router: Video?` → true | `VIDEO_PENDING` | Placeholder |
+| **Planilha (.xls/.xlsx/.csv)** | `application/vnd.ms-excel` etc | **NÃO ROTEADA** → cai em texto | `AI Agent` | ❌ Bug: IA tenta agendar com CSV |
+
+---
+
+## Sub-Workflows / Chamadas Externas
+
+| Workflow Alvo | Trigger | Método | Payload | Síncrono? |
+|---------------|---------|--------|---------|-----------|
+| **Agente Comprovante** (`WFCRM001comp01`) | `Enviar para Agente Comprovante` | POST HTTP | `{user_id, message, file_base64, file_name, file_type}` | **NÃO** (fire-and-forget) |
+| **Google Calendar** | AI Agent (tools) | OAuth2 API | Via n8n Google Calendar Tool | Sim (tool call bloqueante) |
+
+---
+
+## Pontos de Falha Conhecidos no Fluxo
+
+| # | Ponto | Tipo | Consequência |
+|---|-------|------|--------------|
+| 1 | Webhook sem auth | Segurança | Injeção arbitrária |
+| 2 | `Enviar para Agente Comprovante` não aguarda | Arquitetura | Usuário não vê OCR |
+| 3 | Roteamento confia em `_file_type` | Validação | Bypass de tipo |
+| 4 | Planilha não roteada | Funcionalidade | IA alucina com CSV |
+| 5 | `continueOnFail: true` no Agent | Observabilidade | Erros silenciosos |
+| 6 | `localhost:5678` no self-call | Infra | Quebra em K8s |
+| 7 | `responseMode=lastNode` sem error handling | UX | HTML de erro no frontend |
+| 8 | Memória por `user_id` apenas | Contexto | Vazamento entre abas |
+
+---
+
+## Legenda Visual (Para Apresentação)
+
+```
+🔵 AZUL      = Webhook (entrada/saída HTTP)
+🟠 LARANJA   = Code (lógica customizada JS)
+🟢 VERDE     = Set (transformação, constantes, placeholders)
+🔴 VERMELHO  = AI Agent (núcleo decisório LangChain)
+🟣 ROXO      = LLM (Google Gemini)
+🟤 MARROM    = Memory (contexto conversacional)
+💗 ROSA      = Tools (Google Calendar)
+⚫ CINZA     = IF (roteamento condicional)
+🟡 AMARELO   = Pending (respostas placeholder "em breve")
+🔷 CIANO     = Chamada externa (workflow/serviço)
+```
+# 03_PROBLEMAS_ENCONTRADOS.md — CRM Chat (Simplified Webhook)
+
+---
+
+## 🔴 CRÍTICOS (Bloqueiam Produção Segura)
+
+### P01 — Webhook Público Sem Autenticação
+**Localização**: Nó `CRM Webhook v2` (webhook)  
+**Evidência**: `responseMode: "lastNode"`, `path: "crm-chat"`, sem `options.webhookSecret` ou header validation  
+**Impacto**: Qualquer um com acesso à porta 5678 pode injetar mensagens, gastar tokens Gemini, criar eventos no Google Calendar, ou fazer DoS  
+**CVE Relacionado**: N/A — configuração insegura
+
+---
+
+### P02 — Fire-and-Esqueça para Agente Comprovante (Resultado Perdido)
+**Localização**: Nó `Enviar para Agente Comprovante` (code → `httpRequest` POST `localhost:5678/webhook/comprovante`)  
+**Evidência**: Código não aguarda resposta (`await this.helpers.httpRequest` mas não conecta output a nó downstream)  
+**Impacto**: Usuário envia comprovante → recebe resposta genérica da IA (ou fallback) → **nunca vê o resultado do OCR** (valor, data, categoria)  
+**Fluxo Quebrado**:  
+```
+Usuário → CRM Chat → HTTP POST → Agente Comprovante → (processa OCR + IA) → RESPOSTA PERDIDA
+                                                              ↓
+                                              Não volta para CRM Chat → Não volta para Frontend
+```
+
+---
+
+### P03 — Duas Credenciais Gemini Para Mesmo Modelo
+**Localização**: Nó `Google Gemini Chat Model` (credential `SHCrSearl3r2JwZp`) vs Agente_Agendamento (`5bzsBUQhnllc8BMq`)  
+**Evidência**: `AUDITORIA_TECNICA_RESULTADOS.json` linha 132/140  
+**Impacto**: 
+- Custo duplo de gestão de chaves
+- Rotação requer atualização em 2 lugares
+- Dificulta auditoria de uso/quotas
+- Possível divergência de versões de modelo
+
+---
+
+### P04 — Workflow Não Exportado / Versionado
+**Localização**: Banco SQLite apenas (`workflow_entity.id = 'WFCRM001chat01'`)  
+**Evidência**: `AUDITORIA_TECNICA_RESULTADOS.json` linha 48: `"versao_repositorio": "NAO exportado — apenas o WFCRM001comp01_ai.json existe no repo"`  
+**Impacto**: 
+- Disaster recovery impossível (restore manual via SQLite)
+- Sem code review de mudanças
+- Sem histórico de diffs
+- CI/CD não valida
+
+---
+
+## 🟠 ALTOS (Risco Operacional Significativo)
+
+### P05 — Roteamento de Mídia Confia em Campo Cliente (`_file_type`)
+**Localização**: Nós `Router: Imagem?`, `Router: PDF?`, `Router: Audio?`, `Router: Video?`  
+**Evidência**: Condições usam `{{ $json.body._file_type || $json.body.file_type || "text" }}`  
+**Impacto**: 
+- Frontend malicioso/bugado envia `_file_type: "image"` com PDF → roteia para OCR_PENDING (Imagem) → erro downstream
+- WAHA pode enviar MIME real diferente do `_file_type` assumido
+- **Não há validação de MIME real do binário** (`$binary[0].mimeType`)
+
+---
+
+### P06 — Planilhas (.xls/.xlsx/.csv) Não Têm Roteamento
+**Localização**: Após `Router: Video?` → `DADOS` → `AI Agent`  
+**Evidência**: Frontend `validateFile` bloqueia, mas n8n não valida  
+**Impacto**: 
+- Se bypass frontend (API direta, WAHA, curl) → planilha vai para IA texto
+- IA tenta "agendar" com base em CSV → alucinação / erro
+- OCR não processa (sem nó dedicado)
+
+---
+
+### P07 — `Detectar Comprovante` Não Lê `file_base64` JSON
+**Localização**: Nó `Detectar Comprovante` (code)  
+**Evidência**: Código só inspeciona `$binary` e `$json.body._file_name` — ignora `body.file_base64`, `body.file_name`, `body.file_type`  
+**Impacto**: 
+- Payloads JSON puros (sem multipart) com base64 → `eh_comprovante: false` → não encaminha para Agente Comprovante
+- Frontend v2 pode enviar base64 direto
+
+---
+
+### P08 — Timeout de Execução Não Configurado
+**Localização**: Webhook `CRM Webhook v2` + AI Agent + Google Calendar tools  
+**Evidência**: `responseMode: "lastNode"`, sem `options.timeout` no webhook; AI Agent `continueOnFail: true`  
+**Impacto**: 
+- Gemini travado (rate limit, rede) → execução pendura indefinidamente
+- Google Calendar OAuth expirado → tool call hang
+- Frontend espera até timeout do load balancer / nginx (60-120s) → 504
+
+---
+
+### P09 — Self-Call Usa `localhost:5678` (Quebra em Cluster/K8s)
+**Localização**: Nó `Enviar para Agente Comprovante` → `url: "http://localhost:5678/webhook/comprovante"`  
+**Evidência**: Código hardcoded  
+**Impacto**: 
+- Em Docker Compose: funciona (network host / host.docker.internal)
+- Em Kubernetes: **falha** — `localhost` é o pod do n8n, não o service
+- Em n8n Cloud / multi-pod: race condition / porta errada
+
+---
+
+### P10 — `Detectar Comprovante` Não Extrai MIME Real do Binário Para Decisão
+**Localização**: Mesmo nó P07  
+**Evidência**: Usa `file_type` vindo do body (cliente) — não `$binary[0].mimeType`  
+**Impacto**: Mesmo vetor de P05 — decisão de "é comprovante?" baseada em input não confiável
+
+---
+
+### P11 — Mensagens "PENDING" Hardcoded em PT-BR
+**Localização**: Nós `OCR_PENDING (Imagem)`, `OCR_PENDING (PDF)`, `AUDIO_PENDING`, `VIDEO_PENDING`  
+**Evidência**: Strings literais nos `assignments.value`  
+**Impacto**: 
+- Impossível i18n futuro
+- Mudança de copy requer deploy n8n (não config)
+- Inconsistente com fallback do `Format Response` (que menciona "limite de requisições da IA")
+
+---
+
+### P12 — Memória Compartilhada Por `user_id` (Contexto Vaza Entre Abas)
+**Localização**: Nó `Simple Memory` → `sessionKey: "={{ $json.ID }}"` (onde `ID = $json.body.user_id`)  
+**Evidência**: `sessionKey` igual para todas as conversas do mesmo usuário  
+**Impacto**: 
+- Usuário abre 2 abas (agendamento + comprovante) → histórico misturado
+- IA "lembra" comprovante ao agendar → alucinação de contexto
+
+---
+
+### P13 — Prompt do AI Agent Tem 200+ Linhas Hardcoded no Workflow
+**Localização**: Nó `AI Agent` → parâmetro `text` (system prompt)  
+**Evidência**: JSON do workflow contém prompt completo inline  
+**Impacto**: 
+- Diff de PR ilegível (prompt muda → arquivo inteiro muda)
+- Não versionável separadamente
+- Não testável unitariamente
+- Deploy n8n para mudar regra de negócio (almoço, limite diário, horários)
+
+---
+
+### P14 — Google Calendar ID Hardcoded Em 3 Nós
+**Localização**: `VERIFICAR AGENDA`, `Criar Evento`, `Delete an event` → `calendar.value = "bcf86a98555aca85102397efdec3a8ee706c125c80979ddaab384b6488847029@group.calendar.google.com"`  
+**Impacto**: 
+- Mudança de calendar (novo setor, migração) = editar 3 nós + deploy
+- Ambientes dev/staging/prod usam mesmo calendar → poluição
+
+---
+
+### P15 — `continueOnFail: true` no AI Agent Mascara Erros
+**Localização**: Nó `AI Agent` → `"continueOnFail": true`  
+**Evidência**: JSON linha `"continueOnFail": true`  
+**Impacto**: 
+- Falha de tool (Calendar OAuth expirado) → Agent continua → resposta genérica/fallback
+- Sem alerta, sem log estruturado de erro
+- Métricas de sucesso falsas (execução "sucesso" mas usuário recebe lixo)
+
+---
+
+## 🟡 MÉDIOS (Dívida Técnica / Qualidade)
+
+### P16 — `responseMode=lastNode` Retorna HTML em Erro
+**Localização**: Webhook config  
+**Impacto**: Frontend recebe `<html>Error</html>` em vez de JSON `{error: "...", code: "..."}` → quebra parsing, UX ruim
+
+---
+
+### P17 — Nomes de Nós Misturam PT-BR e EN Inconsistentemente
+**Exemplos**: 
+- `Salvar no Buffer` (PT) | `Detectar Comprovante` (PT) | `Router: Imagem?` (EN) | `AI Agent` (EN) | `Simple Memory` (EN) | `Format Response` (EN) | `VERIFICAR AGENDA` (PT) | `Criar Evento` (PT) | `Delete an event in Google Calendar` (EN)
+**Impacto**: 
+- Busca no editor n8n falha
+- Documentação inconsistente
+- Onboarding confuso
+
+---
+
+### P18 — `Format Response` Retorna Apenas `text` (Sem Metadados)
+**Localização**: Nó `Format Response`  
+**Evidência**: `assignments: [{ name: "text", value: "={{ $json.output || $json.text || fallback }}"}]`  
+**Impacto**: 
+- Frontend não sabe se resposta veio de IA, fallback, OCR, Calendar
+- Não pode renderizar chips "Agendamento confirmado", "Comprovante processado", "Erro de OCR"
+- Analytics cego
+
+---
+
+### P19 — Fallback de IA Menciona "Limite de Requisições" Mas Não Verifica Rate Limit Real
+**Localização**: `Format Response` → fallback string  
+**Evidência**: `"No momento o assistente esta temporariamente indisponivel devido ao limite de requisicoes da IA."`  
+**Impacto**: 
+- Mensagem enganosa se erro for OAuth Calendar, timeout, bug de prompt
+- Usuário acha que é quota Gemini quando pode ser bug
+
+---
+
+### P20 — Ausência de `Respond to Webhook` Nos Caminhos de Erro dos IFs
+**Localização**: `OCR_PENDING (Imagem)`, `OCR_PENDING (PDF)`, `AUDIO_PENDING`, `VIDEO_PENDING` — todos terminam em `Set` sem resposta webhook explícita  
+**Impacto**: 
+- `responseMode=lastNode` pega o `Set` → retorna `{text: "Recebi sua imagem..."}` — **OK visualmente**
+- Mas se houver erro ANTES (ex: `Detectar Comprovante` lança exceção) → n8n retorna HTML de erro
+
+---
+
+### P21 — `GEMINI_API_KEY` Injetada Via Docker Compose (Requer Restart Para Rotacionar)
+**Localização**: Credential `googlePalmApi` → usa env var do container  
+**Evidência**: `AUDITORIA_TECNICA_RESULTADOS.json` linha 41: `"env_utilizadas": ["GEMINI_API_KEY (docker-compose)"]`  
+**Impacto**: 
+- Rotação de chave = `docker-compose down/up` → downtime
+- n8n Credentials API permite update sem restart — não aproveitado
+
+---
+
+## 🟢 BAIXOS (Melhorias / Padronização)
+
+### P22 — Nó `Salvar no Buffer` Não Faz Nada Útil (Pass-through)
+**Evidência**: Código retorna `$input.all()` sem transformação; variáveis extraídas não usadas downstream  
+**Impacto**: Nó inútil — polui fluxo visual
+
+---
+
+### P23 — `DADOS` (Set) Duplica `ID` e `NAME` Com Mesmo Valor
+**Evidência**: `ID = $json.body.user_id`, `NAME = $json.body.user_id`  
+**Impacto**: Confusão semântica — `NAME` deveria ser nome real (do contato/perfil)
+
+---
+
+### P24 — Conexão `Simple Memory` → `AI Agent` Via `ai_memory` Não Visível No Grafo Principal
+**Evidência**: Conexão aparece apenas em `connections.Simple Memory.ai_memory`  
+**Impacto**: Debug visual difícil — não vê que Agent tem memória anexada
+
+---
+
+### P25 — Falta Validação de `user_id` Obrigatório No Webhook
+**Evidência**: Nenhum nó valida presença de `body.user_id` antes de usar em `DADOS`, `Simple Memory`, `Enviar para Agente Comprovante`  
+**Impacto**: Payload sem `user_id` → `ID: undefined` → memória chave `undefined` → vazamento cross-user
+
+---
+
+## 📋 RESUMO POR CATEGORIA
+
+| Severidade | Quantidade | Exemplos |
+|------------|------------|----------|
+| 🔴 Crítico | 4 | Sem auth, resultado perdido, credencial duplicada, sem versionamento |
+| 🟠 Alto | 6 | Roteamento client-trusted, planilhas, base64, timeout, localhost, MIME |
+| 🟡 Médio | 7 | HTML errors, nomes, resposta pobre, fallback mentiroso, webhook errors, key rotation, |
+| 🟢 Baixo | 5 | Nó inútil, duplicação, memória invisível, validação missing |
+
+---
+
+## 🔗 RASTREABILIDADE PARA RECOMENDAÇÕES
+
+| Problema | Recomendação(s) |
+|----------|-----------------|
+| P01 | R01 (auth), R08 (timeout), R16 (error response) |
+| P02 | R02 (Opção A/B/C) |
+| P03 | R04 (unificar credencial) |
+| P04 | R03 (exportar) |
+| P05 | R05 (validar MIME real) |
+| P06 | R06 (router planilha) |
+| P07 | R09 (ler base64) |
+| P08 | R08 (timeout), R10 (error handling) |
+| P09 | R07 (DNS interno) |
+| P10 | R05 (mesma correção) |
+| P11 | R15 (config externalizada) |
+| P12 | R13 (sessionKey composto) |
+| P13 | R11 (prompt externalizado) |
+| P14 | R12 (env var calendar) |
+| P15 | R10 (continueOnFail false + observabilidade) |
+| P16 | R08 (responseNode), R16 (Respond to Webhook) |
+| P17 | R18 (padronizar PT-BR) |
+| P18 | R14 (enriquecer resposta) |
+| P19 | R10 (error classification), R14 (metadata) |
+| P20 | R16 (Respond to Webhook explícito) |
+| P21 | R17 (Credential API rotation) |
+| P22 | Remover nó |
+| P23 | Corrigir `NAME` para vir do perfil |
+| P24 | Documentar / usar `ai_memory` visual |
+| P25 | R01 (validar input cedo) |
+
+---
+
+## 🛑 CRITÉRIO DE PARADA DA AUDITORIA
+
+> **Auditoria do CRM Chat (Simplified Webhook) CONCLUÍDA.**
+> 
+> Não abrir outros workflows. Aguardar autorização humana para Fase 2 (próximo workflow alvo).
+# 04_RECOMENDACOES.md — CRM Chat (Simplified Webhook)
+
+---
+
+## 🎯 PRIORIDADE 0 — BLOQUEIROS DE PRODUÇÃO (Fazer **AGORA**)
+
+### R01 — Autenticar Webhook `/crm-chat`
+**Problema**: P01 — Endpoint público sem auth
+**Ação**:
+1. Adicionar header `X-Webhook-Secret` validado no nó `Salvar no Buffer` (code node inicial)
+2. Secret compartilhado via n8n Credentials (tipo `Header Auth`) ou variável de ambiente
+3. Frontend (React) e WAHA Webhook devem enviar o header
+4. Rejeitar com HTTP 401 se inválido/ausente — **antes** de qualquer processamento
+
+```javascript
+// No nó "Salvar no Buffer" (primeiro code node após webhook)
+const secret = $env.CRM_WEBHOOK_SECRET || "changeme";
+const provided = $request.headers["x-webhook-secret"] || $request.headers["x-webhook-secret"];
+if (provided !== secret) {
+  throw new Error("UNAUTHORIZED"); // n8n retorna 401/500 — adicionar Respond to Webhook para 401 limpo
+}
+return $input.all();
+```
+
+### R02 — Corrigir Fluxo Assíncrono de Comprovante
+**Problema**: P02 — Fire-and-forget para `/webhook/comprovante` não retorna resultado ao usuário
+**Opção A (Recomendada) — Síncrono com `Execute Workflow`**:
+1. Substituir `Enviar para Agente Comprovante` (HTTP Request) por nó **Execute Workflow**
+2. Target: `WFCRM001comp01` (Agente Comprovante)
+3. Mode: `Wait for Completion`
+4. Output do Execute Workflow → conectar a `Format Response` (ou novo Set) para devolver `ocr_texto`, `category`, `confidence`
+
+**Opção B — Polling / WebSocket**:
+1. Webhook inicia OCR → retorna `task_id` + `status: "processing"`
+2. Frontend faz polling em `/api/ocr/status/:task_id` (novo endpoint no CRM backend)
+3. Backend consulta Supabase `chat_messages.ocr_status` / tabela de jobs
+
+**Opção C — Callback (Webhook de Resposta)**:
+1. Agente Comprovante, ao terminar, chama `POST /webhook/crm-chat/callback` com `user_id` + resultado
+2. CRM Chat precisa de nó `Webhook` extra para receber callback e empurrar para frontend via SSE/WebSocket
+4. **Mais complexo** — requer infra de push no frontend
+
+### R03 — Exportar Workflow para Repositório
+**Problema**: P04 — Só existe no SQLite
+**Ação**:
+1. n8n UI → Workflows → CRM Chat (Simplified Webhook) → Export → `WFCRM001chat01.json`
+2. Commit em `n8n/workflows/communication/`
+3. Adicionar ao `.gitignore` apenas credenciais (IDs), não o JSON
+4. Configurar CI para validar JSON (schema n8n) em PR
+
+### R04 — Unificar Credencial Gemini
+**Problema**: P03 — Duas chaves API para mesmo modelo
+**Ação**:
+1. Escolher uma credencial canônica (ex: `5bzsBUQhnllc8BMq` usada no Agente_Agendamento)
+2. Atualizar nó `Google Gemini Chat Model` no CRM Chat para usar a mesma
+3. Remover credencial órfã `SHCrSearl3r2JwZp` se não usada em mais nada
+4. Documentar no `SESSÃO_ESTADO.md` e `CREDENTIALS_INVENTORY.md`
+
+---
+
+## 🎯 PRIORIDADE 1 — ALTA (Próxima Sprint)
+
+### R05 — Validar MIME Type Real do Binário no Roteamento
+**Problema**: P05 — Roteamento confia em `_file_type` do cliente
+**Ação**: No nó `Salvar no Buffer` ou `Detectar Comprovante`, extrair MIME real:
+```javascript
+const binKeys = Object.keys($binary || {});
+let realMime = null;
+let realName = null;
+if (binKeys.length > 0) {
+  const bin = $binary[binKeys[0]];
+  realMime = bin.mimeType;
+  realName = bin.fileName;
+}
+// Usar realMime/realName para decisões downstream (Set nodes ou IF conditions)
+```
+
+### R06 — Adicionar Roteamento para Planilhas
+**Problema**: P06 — `.xls/.xlsx/.csv` caem no texto
+**Ação**:
+1. Adicionar nó `Router: Planilha?` após `Router: Video?`
+2. Condição: MIME `application/vnd.ms-excel`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `text/csv` OU extensão `.xls/.xlsx/.csv`
+3. True → `SPREADSHEET_PENDING` (Set node) ou futuro `Enviar para Agente Planilha`
+4. False → `DADOS` (texto)
+
+### R07 — Substituir `localhost:5678` por DNS Interno / Service Name
+**Problema**: P09 — Self-call quebra em K8s/cluster
+**Ação**:
+```javascript
+// Em "Enviar para Agente Comprovante"
+const n8nHost = $env.N8N_INTERNAL_HOST || "n8n"; // Docker Compose service name
+const url = `http://${n8nHost}:5678/webhook/comprovante`;
+```
+- Definir `N8N_INTERNAL_HOST=n8n` no `docker-compose.yml` (service name)
+- Em K8s: `n8n.namespace.svc.cluster.local`
+
+### R08 — Adicionar Timeout Global no Webhook
+**Problema**: P08 — Execução pode travar indefinidamente
+**Ação**:
+- n8n não tem `responseTimeout` nativo no webhook node
+- **Workaround**: Wrapper HTTP no frontend (timeout 30s) + `respondToWebhook` em caminho de erro
+- **Melhor**: Migrar para `responseMode=responseNode` + nó `Respond to Webhook` com `options.timeout` (n8n 1.0+)
+
+### R09 — Tratar `file_base64` no `Detectar Comprovante`
+**Problema**: P10 — JSON base64 sem filename/MIME não detecta
+**Ação**: No code node `Detectar Comprovante`:
+```javascript
+// Se não há binary mas há body.file_base64
+if (!binKeys.length && body.file_base64) {
+  file_name = body.file_name || body._file_name || "arquivo";
+  file_type = body.file_type || body._file_type || "application/octet-stream";
+  // inferir MIME da extensão se não veio
+}
+```
+
+### R10 — Remover `continueOnFail: true` do AI Agent / Adicionar Observabilidade
+**Problema**: P15 — Falhas silenciosas
+**Ação**:
+1. `continueOnFail: false` (padrão)
+2. Adicionar nó `Error Trigger` workflow separado → alerta (Slack/email/Logtail)
+3. Ou: `continueOnFail: true` + nó `Set` logo após AI Agent capturando `$execution.error` → log estruturado + resposta amigável
+
+---
+
+## 🎯 PRIORIDADE 2 — MÉDIA (Backlog Planejado)
+
+### R11 — Externalizar Prompt do AI Agent para Arquivo/Config
+**Problema**: P13 — Prompt de 200 linhas hardcoded no workflow
+**Ação**:
+1. Criar `prompts/agente_agendamento_v1.md` no repositório
+2. Carregar via nó `Read Binary File` (se self-hosted) ou variável de ambiente `$env.AGENT_PROMPT`
+3. Ou: mover regras para **Function Tool** (TypeScript) que o Agent chama — versionável, testável
+
+### R12 — Parametrizar Google Calendar ID
+**Problema**: P14 — Calendar ID hardcoded
+**Ação**:
+- Usar `$env.GOOGLE_CALENDAR_ID` nos 3 Calendar Tool nodes
+- Definir por ambiente no docker-compose / K8s ConfigMap
+
+### R13 — Isolar Memória por Sessão (Não Só user_id)
+**Problema**: P12 — `sessionKey = $json.ID` mistura conversas
+**Ação**:
+- `sessionKey = {{ $json.ID + "-" + $json.conversationId || "default" }}`
+- Frontend deve gerar `conversationId` (UUID) por aba/sessão e enviar no webhook
+
+### R14 — Enriquecer Resposta do `Format Response`
+**Problema**: P19 — Só retorna `text`
+**Ação**: Set node retornar:
+```json
+{
+  "text": "...",
+  "category": "agendamento|consulta|comprovante|erro|fallback",
+  "confidence": 0.95,
+  "tools_used": ["VERIFICAR AGENDA", "Criar Evento"],
+  "calendar_event_id": "evt_abc123",
+  "ocr_status": "success|pending|failed",
+  "ocr_text": "...",
+  "metadata": {}
+}
+```
+
+### R15 — Internacionalizar / Configurar Mensagens "PENDING"
+**Problema**: P11 — Strings hardcoded em PT-BR
+**Ação**:
+- Mover para `$env.PENDING_MESSAGES_JSON` ou arquivo de config
+- Ex: `{"image": "Recebemos sua imagem. OCR em breve.", "pdf": "..."}`
+
+### R16 — Adicionar `Respond to Webhook` Explícito para Erros
+**Problema**: P20 — Erros retornam HTML do n8n
+**Ação**:
+- Conectar `Error Trigger` workflow OU adicionar `Respond to Webhook` nos caminhos de falha dos IFs críticos
+- Body: `{ "error": "VALIDATION_ERROR", "message": "Arquivo inválido", "code": "INVALID_FILE_TYPE" }`
+
+### R17 — Migrar `GEMINI_API_KEY` para n8n Credential Rotation
+**Problema**: P21 — Restart necessário para trocar chave
+**Ação**:
+- n8n 1.0+ suporta atualização de credenciais via API sem restart
+- Documentar procedimento de rotação no `RUNBOOK.md`
+
+---
+
+## 🎯 PRIORIDADE 3 — BAIXA / REFINAMENTO
+
+### R18 — Padronizar Nomenclatura de Nós (PT-BR ou EN)
+**Problema**: P18 — Mistura inconsistente
+**Recomendação**: **Português** (time fala PT) — ex: `Salvar no Buffer`, `Detectar Comprovante`, `Roteador: Imagem?`, `Formatar Resposta`
+
+### R19 — Documentar Contrato de Entrada/Saída (OpenAPI/JSON Schema)
+**Ação**: Criar `docs/api/crm-chat-webhook.md` com:
+- `POST /webhook/crm-chat` — request/response schemas
+- Códigos de erro, timeouts, exemplos
+
+### R20 — Adicionar Testes de Contrato (Contract Tests)
+**Ação**: Script pytest/jest que:
+1. Sobe n8n test instance (docker-compose.test.yml)
+2. Importa workflow JSON
+3. Dispara payloads canônicos (texto, imagem, pdf, comprovante, áudio, planilha)
+4. Valida schema de resposta + roteamento esperado
+
+### R21 — Avaliar Migração para `responseMode=responseNode`
+**Contexto**: n8n 1.0+ recomenda `responseNode` sobre `lastNode`
+**Benefícios**: Controle explícito de status code, headers, body; timeout configurável; melhor DX
+
+---
+
+## 📦 RESUMO DE ENTREGÁVEIS POR PRIORIDADE
+
+| Prioridade | Itens | Estimativa | Responsável Sugerido |
+|------------|-------|------------|----------------------|
+| **P0** | R01, R02, R03, R04 | 1-2 dias | Tech Lead + DevOps |
+| **P1** | R05, R06, R07, R08, R09, R10 | 3-5 dias | Backend n8n |
+| **P2** | R11, R12, R13, R14, R15, R16, R17 | 1-2 sprints | Backend + Frontend |
+| **P3** | R18, R19, R20, R21 | Contínuo | Team |
+
+---
+
+## 🔗 DEPENDÊNCIAS CRUZADAS
+
+| Recomendação | Dependência Externa |
+|--------------|---------------------|
+| R02 (Opção A) | Workflow `WFCRM001comp01` deve estar **importado e ativo** no mesmo n8n |
+| R07 | `docker-compose.yml` ou K8s manifests devem expor service `n8n` |
+| R13 | Frontend React precisa enviar `conversationId` no payload |
+| R14 | Frontend precisa consumir novos campos da resposta |
+| R16 | n8n versão ≥ 1.0 para `Respond to Webhook` robusto |
+
+---
+
+## ✅ CHECKLIST DE VALIDAÇÃO PÓS-IMPLEMENTAÇÃO
+
+- [ ] `curl -X POST /webhook/crm-chat -H "X-Webhook-Secret: xxx" -d '{}'` → 200/401 correto
+- [ ] Envio comprovante (PDF) → resposta contém `ocr_text`, `category: "comprovante_pix"`
+- [ ] `git ls-files n8n/workflows/` contém `WFCRM001chat01.json`
+- [ ] `grep -r "SHCrSearl3r2JwZp" n8n/` → 0 ocorrências
+- [ ] Envio `.xlsx` → roteia para `SPREADSHEET_PENDING` (não para IA texto)
+- [ ] `docker exec n8n curl http://n8n:5678/webhook/comprovante` → 200 (self-call interno)
+- [ ] Webhook com payload inválido → JSON `{error: "...", code: "..."}` (não HTML)
+- [ ] Duas abas do mesmo usuário → contextos de memória isolados
+- [ ] Troca `GEMINI_API_KEY` via n8n Credentials API → sem restart

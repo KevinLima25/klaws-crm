@@ -1,0 +1,114 @@
+{
+  "name": "KLAWS | COMM | 001 | Inbound WhatsApp",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "communication/inbound",
+        "responseMode": "onReceived",
+        "responseData": "noResponseBody",
+        "options": {}
+      },
+      "id": "webhook-receive",
+      "name": "Webhook WAHA Inbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const eventId = $input.body.message?.id || $input.body.event || $json.id;\nconst channel = 'whatsapp';\nconst contact = {\n  externalId: $input.body.key?.remoteJid || $input.body.from,\n  phone: $input.body.key?.remoteJid?.split('@')[0],\n  displayName: $input.body.pushName || $input.body.notifyName || ''\n};\nconst msg = $input.body.message || $input.body;\nconst message = {\n  providerMessageId: msg.key?.id || msg.id,\n  type: msg.message?.conversation ? 'text' : msg.message?.imageMessage ? 'image' : msg.message?.documentMessage ? 'document' : msg.message?.audioMessage ? 'audio' : msg.message?.videoMessage ? 'video' : 'text',\n  text: msg.message?.conversation || msg.message?.imageMessage?.caption || msg.message?.documentMessage?.caption || '',\n  timestamp: new Date().toISOString(),\n  providerPayload: msg\n};\nreturn {\n  eventId,\n  channel,\n  contact,\n  message\n};"
+      },
+      "id": "normalize-payload",
+      "name": "Normalizar Payload WAHA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.CRM_BASE_URL }}/api/v1/internal/communication/inbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "eventId", "value": "={{ $json.eventId }}" },
+            { "name": "channel", "value": "={{ $json.channel }}" },
+            { "name": "contact", "value": "={{ $json.contact }}" },
+            { "name": "message", "value": "={{ $json.message }}" }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "retryOnFail": true,
+          "maxTries": 3,
+          "waitBetweenTries": 1000
+        }
+      },
+      "id": "call-crm-api",
+      "name": "Chamar CRM API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "if ($input.first().json.error) {\n  throw new Error(`CRM API error: ${$json.error.message || $json.error.code}`);\n}\nreturn $json;"
+      },
+      "id": "validate-response",
+      "name": "Validar Resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log('Inbound processed:', $json);\nreturn $json;"
+      },
+      "id": "log-success",
+      "name": "Log Sucesso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.error('Inbound failed:', $execution.customData.lastNodeError || $json.error);\nreturn { error: $execution.customData.lastNodeError?.message || 'Unknown error' };"
+      },
+      "id": "error-handler",
+      "name": "Tratamento de Erro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [750, 500]
+    }
+  ],
+  "connections": {
+    "webhook-receive": {
+      "main": [[{ "node": "normalize-payload", "type": "main", "index": 0 }]]
+    },
+    "normalize-payload": {
+      "main": [[{ "node": "call-crm-api", "type": "main", "index": 0 }]]
+    },
+    "call-crm-api": {
+      "main": [[{ "node": "validate-response", "type": "main", "index": 0 }]]
+    },
+    "validate-response": {
+      "main": [[{ "node": "log-success", "type": "main", "index": 0 }]]
+    },
+    "call-crm-api": {
+      "error": [[{ "node": "error-handler", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "timezone": "America/Sao_Paulo"
+  },
+  "meta": {
+    "release": "007.1",
+    "status": "template",
+    "description": "Recebe webhook WAHA, normaliza payload, chama CRM API, registra evento"
+  }
+}
