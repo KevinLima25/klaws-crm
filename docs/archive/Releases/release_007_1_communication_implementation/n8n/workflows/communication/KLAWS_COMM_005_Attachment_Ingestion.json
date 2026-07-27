@@ -1,0 +1,11 @@
+{
+  "name": "KLAWS | COMM | 005 | Attachment Ingestion",
+  "nodes": [],
+  "connections": {},
+  "active": false,
+  "settings": {},
+  "meta": {
+    "release": "007.1",
+    "status": "template"
+  }
+}
