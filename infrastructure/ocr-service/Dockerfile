@@ -1,6 +1,6 @@
 FROM alpine:3.24
 
-RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-por nodejs npm
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-por poppler-utils nodejs npm
 
 WORKDIR /app
 
