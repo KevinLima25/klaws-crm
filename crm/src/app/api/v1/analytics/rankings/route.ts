@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     if (error) throw error
 
     return apiOk(data ?? [])
-  } catch (err: any) {
-    return apiError("RANKINGS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("RANKINGS_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

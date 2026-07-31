@@ -14,7 +14,7 @@ export async function DELETE(
     const repo = new SupabaseDocumentRepository(supabase)
     await repo.unlinkDocument(linkId)
     return apiOk({ deleted: true })
-  } catch (err: any) {
-    return apiError("LINK_DELETE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("LINK_DELETE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

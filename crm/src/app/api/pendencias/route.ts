@@ -104,8 +104,8 @@ export async function GET(req: Request) {
       page,
       limit,
     })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Erro interno" }, { status: 500 })
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Erro interno" }, { status: 500 })
   }
 }
 

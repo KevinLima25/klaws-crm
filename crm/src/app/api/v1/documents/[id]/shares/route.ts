@@ -16,9 +16,9 @@ export async function POST(
     await auth.assertMayShare(actor.employeeId, id)
     const repo = new SupabaseDocumentRepository(supabase)
 
-    const crypto = require("node:crypto")
-    const token = crypto.randomBytes(32).toString("hex")
-    const tokenHash = crypto.createHash("sha256").update(token).digest("hex")
+    const { randomBytes, createHash } = await import("node:crypto")
+    const token = randomBytes(32).toString("hex")
+    const tokenHash = createHash("sha256").update(token).digest("hex")
 
     const result = await repo.createShare({
       documentId: id,
@@ -28,7 +28,7 @@ export async function POST(
       createdByEmployeeId: actor.employeeId,
     })
     return apiOk({ ...result, token }, 201)
-  } catch (err: any) {
-    return apiError("SHARE_CREATE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("SHARE_CREATE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

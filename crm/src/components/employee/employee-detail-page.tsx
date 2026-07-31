@@ -13,10 +13,14 @@ interface EmployeeDetail {
   status: string
   hired_at: string | null
   terminated_at: string | null
-  auth_link: any | null
-  assignments: any[]
-  sessions: any[]
-  audit: any[]
+  auth_link: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any
+  assignments: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
+  sessions: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
+  audit: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
 }
 
 interface Props { employeeId: string }
@@ -26,8 +30,8 @@ export function EmployeeDetailPage({ employeeId }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setLoading(true); setError(null)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setLoading(true); setError(null)
     fetch(`/api/v1/employees/${employeeId}`)
       .then((r) => r.json())
       .then((res) => { if (res.data) setEmployee(res.data); else setError(res.error?.message || "Erro") })
@@ -49,7 +53,9 @@ export function EmployeeDetailPage({ employeeId }: Props) {
   )
 
   const maskedCpf = employee.cpf ? `${employee.cpf.slice(0, 3)}.***.***-${employee.cpf.slice(-2)}` : null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const activeAssignment = employee.assignments?.find((a: any) => !a.ended_at)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const activeSessions = employee.sessions?.filter((s: any) => !s.revoked_at)
 
   return (
@@ -97,6 +103,7 @@ export function EmployeeDetailPage({ employeeId }: Props) {
 
         <div className="rounded-lg border border-[#1e2030] bg-[#1a1c30] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300"><Fingerprint className="h-4 w-4" /> Sessões</h2>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {activeSessions?.length ? activeSessions.slice(0, 5).map((s: any) => (
             <div key={s.id} className="mb-2 text-xs text-slate-400">
               <p className="text-slate-300">{s.device_name || "Dispositivo desconhecido"}</p>
@@ -107,6 +114,7 @@ export function EmployeeDetailPage({ employeeId }: Props) {
 
         <div className="rounded-lg border border-[#1e2030] bg-[#1a1c30] p-4 lg:col-span-2">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300"><Clock className="h-4 w-4" /> Auditoria</h2>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {employee.audit?.length ? employee.audit.slice(0, 10).map((e: any) => (
             <div key={e.id} className="mb-2 flex items-center justify-between border-b border-[#1e2030] pb-2 text-xs text-slate-400">
               <span>{e.event_type}</span>

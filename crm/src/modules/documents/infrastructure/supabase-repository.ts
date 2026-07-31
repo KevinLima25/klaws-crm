@@ -143,7 +143,7 @@ export class SupabaseDocumentRepository implements DocumentRepository {
     if (error) throw error
     if (!data) return []
 
-    return data.map((row: any) => ({
+    return data.map((row: Record<string, unknown>) => ({
       id: row.id,
       title: row.title,
       documentType: row.document_type,
@@ -275,7 +275,7 @@ export class SupabaseDocumentRepository implements DocumentRepository {
       .from("document_processing")
       .update({
         status: input.status,
-        output_json: input.outputJson as any,
+        output_json: input.outputJson,
         output_drive_file_id: input.outputDriveFileId,
         confidence: input.confidence,
         cost_amount: input.costAmount,

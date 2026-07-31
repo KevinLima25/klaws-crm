@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCommunicationRepository } from "@/modules/communication/infrastructure/supabase-repository"
 import { CommunicationService } from "@/modules/communication/application/service"
@@ -26,16 +25,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ...parsed.data,
     })
     return apiOk({ status: "closed" })
-  } catch (err: any) {
-    if (err.message === "INVALID_STATE_TRANSITION") {
-      return apiError("INVALID_STATE_TRANSITION", err.message, 409)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg === "INVALID_STATE_TRANSITION") {
+      return apiError("INVALID_STATE_TRANSITION", msg, 409)
     }
-    if (err.message === "CONVERSATION_ALREADY_CLOSED") {
-      return apiError("CONVERSATION_ALREADY_CLOSED", err.message, 409)
+    if (msg === "CONVERSATION_ALREADY_CLOSED") {
+      return apiError("CONVERSATION_ALREADY_CLOSED", msg, 409)
     }
-    if (err.message === "CONVERSATION_NOT_FOUND") {
-      return apiError("CONVERSATION_NOT_FOUND", err.message, 404)
+    if (msg === "CONVERSATION_NOT_FOUND") {
+      return apiError("CONVERSATION_NOT_FOUND", msg, 404)
     }
-    return apiError("CLOSE_FAILED", err.message, 500)
+    return apiError("CLOSE_FAILED", msg, 500)
   }
 }

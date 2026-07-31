@@ -48,8 +48,6 @@ export async function proxy(request: NextRequest) {
 
   const isAuthPage = request.nextUrl.pathname === "/login"
   const isCrmRoute = request.nextUrl.pathname.startsWith("/crm")
-  const isAuthCallback = request.nextUrl.pathname.startsWith("/auth")
-
   if (!user && isCrmRoute) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { extractActorContext } from "@/modules/communication/application/auth"
 import { apiOk, apiError } from "@/modules/communication/api/http"
@@ -7,7 +6,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   try {
     const { id } = await params
     const supabase = await createClient()
-    const actor = await extractActorContext(supabase)
+    await extractActorContext(supabase)
 
     const { data, error } = await supabase
       .from("communication_conversations")
@@ -27,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     }
 
     return apiOk(data)
-  } catch (err: any) {
-    return apiError("CONVERSATION_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("CONVERSATION_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

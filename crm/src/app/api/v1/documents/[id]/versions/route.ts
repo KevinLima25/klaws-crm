@@ -18,8 +18,8 @@ export async function GET(
       .order("version_number", { ascending: false })
     if (error) throw error
     return apiOk(data ?? [])
-  } catch (err: any) {
-    return apiError("VERSIONS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("VERSIONS_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
 
@@ -51,10 +51,11 @@ export async function POST(
       createdByEmployeeId: actor.employeeId,
     })
     return apiOk(result, 201)
-  } catch (err: any) {
-    if (err.message?.includes("DOCUMENT_ALREADY_DELETED")) {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg === "DOCUMENT_ALREADY_DELETED") {
       return apiError("DOCUMENT_ALREADY_DELETED", "Documento deletado não pode receber versões", 409)
     }
-    return apiError("VERSION_CREATE_FAILED", err.message, 500)
+    return apiError("VERSION_CREATE_FAILED", msg, 500)
   }
 }

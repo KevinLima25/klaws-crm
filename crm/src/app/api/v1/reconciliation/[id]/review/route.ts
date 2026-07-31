@@ -26,7 +26,7 @@ export async function POST(
     if (error) throw error
 
     return apiOk({ reviewed: true })
-  } catch (err: any) {
-    return apiError("REVIEW_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("REVIEW_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

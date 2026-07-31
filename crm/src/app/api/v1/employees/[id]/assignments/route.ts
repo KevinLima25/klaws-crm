@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseEmployeeRepository } from "@/modules/employee/infrastructure/supabase-repository"
 import { assertSupervisorIsValid } from "@/modules/employee/domain/rules"
@@ -14,8 +13,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .order("started_at", { ascending: false })
     if (error) throw error
     return apiOk(data)
-  } catch (err: any) {
-    return apiError("ASSIGNMENTS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    return apiError("ASSIGNMENTS_FETCH_FAILED", msg, 500)
   }
 }
 
@@ -37,10 +37,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       actorEmployeeId: body.actorEmployeeId || id,
     })
     return apiOk(result, 201)
-  } catch (err: any) {
-    if (err.message === "EMPLOYEE_CANNOT_SUPERVISE_SELF") {
-      return apiError("EMPLOYEE_CANNOT_SUPERVISE_SELF", err.message, 400)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    if (msg === "EMPLOYEE_CANNOT_SUPERVISE_SELF") {
+      return apiError("EMPLOYEE_CANNOT_SUPERVISE_SELF", msg, 400)
     }
-    return apiError("ASSIGNMENT_CREATE_FAILED", err.message, 500)
+    return apiError("ASSIGNMENT_CREATE_FAILED", msg, 500)
   }
 }

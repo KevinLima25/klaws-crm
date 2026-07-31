@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState } from "react"
 import { QueueSidebar } from "./queue-sidebar"
 import { ConversationList } from "./conversation-list"
 import { ConversationPanel } from "./conversation-panel"
@@ -55,7 +55,7 @@ export function CommunicationShell() {
       />
       <ConversationPanel
         conversationId={conversationId}
-        onConversationsChange={setConversations}
+        onConversationsChange={(entries: unknown[]) => setConversations(entries as ConversationEntry[])}
       />
     </main>
   )

@@ -33,7 +33,7 @@ export async function POST() {
     .filter((s) => s.length > 0 && !s.startsWith("--"))
 
   let applied = 0
-  let errors: { index: number; sql: string; message: string }[] = []
+  const errors: { index: number; sql: string; message: string }[] = []
 
   for (let i = 0; i < statements.length; i++) {
     const stmt = statements[i] + ";"

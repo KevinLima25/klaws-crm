@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCommunicationRepository } from "@/modules/communication/infrastructure/supabase-repository"
 import { CommunicationService } from "@/modules/communication/application/service"
@@ -26,13 +25,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ...parsed.data,
     })
     return apiOk({ status: "transferred" })
-  } catch (err: any) {
-    if (err.message === "TRANSFER_NOT_ALLOWED") {
-      return apiError("TRANSFER_NOT_ALLOWED", err.message, 403)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg === "TRANSFER_NOT_ALLOWED") {
+      return apiError("TRANSFER_NOT_ALLOWED", msg, 403)
     }
-    if (err.message === "INVALID_STATE_TRANSITION") {
-      return apiError("INVALID_STATE_TRANSITION", err.message, 409)
+    if (msg === "INVALID_STATE_TRANSITION") {
+      return apiError("INVALID_STATE_TRANSITION", msg, 409)
     }
-    return apiError("TRANSFER_FAILED", err.message, 500)
+    return apiError("TRANSFER_FAILED", msg, 500)
   }
 }

@@ -23,8 +23,8 @@ export async function GET(request: Request) {
     const { data, error } = await query
     if (error) throw error
     return apiOk(data ?? [])
-  } catch (err: any) {
-    return apiError("APPOINTMENTS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("APPOINTMENTS_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }
 
@@ -70,10 +70,11 @@ export async function POST(request: Request) {
     }
 
     return apiOk({ appointmentId: data.id as string }, 201)
-  } catch (err: any) {
-    if (err.message?.startsWith("APPOINTMENT_")) {
-      return apiError(err.message, err.message, 400)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg.startsWith("APPOINTMENT_")) {
+      return apiError(msg, msg, 400)
     }
-    return apiError("APPOINTMENT_CREATE_FAILED", err.message, 500)
+    return apiError("APPOINTMENT_CREATE_FAILED", msg, 500)
   }
 }

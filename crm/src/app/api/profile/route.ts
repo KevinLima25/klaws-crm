@@ -28,7 +28,7 @@ export async function PUT(req: Request) {
   if (name !== undefined) {
     try {
       const { data: users } = await admin.auth.admin.listUsers()
-      const existing = users?.users?.find((u: any) => u.id === userId)
+      const existing = users?.users?.find((u: { id: string }) => u.id === userId)
       if (existing) {
         await admin.auth.admin.updateUserById(userId, {
           user_metadata: { ...existing.user_metadata, name },

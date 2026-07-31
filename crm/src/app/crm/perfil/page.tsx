@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
-import { User, Upload, Camera, Key, Eye, EyeOff, ShieldAlert } from "lucide-react"
+import { User, Camera, Key, Eye, EyeOff, ShieldAlert } from "lucide-react"
 import { PageHeader } from "@/components/page-header"
 import { LoadingState } from "@/components/loading-state"
 

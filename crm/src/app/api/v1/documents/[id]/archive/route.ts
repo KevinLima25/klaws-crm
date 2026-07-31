@@ -16,7 +16,7 @@ export async function POST(
     const repo = new SupabaseDocumentRepository(supabase)
     await repo.updateStatus({ documentId: id, status: "archived", actorEmployeeId: actor.employeeId })
     return apiOk({ archived: true })
-  } catch (err: any) {
-    return apiError("ARCHIVE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("ARCHIVE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

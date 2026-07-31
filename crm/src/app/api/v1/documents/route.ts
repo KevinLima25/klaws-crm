@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseDocumentRepository } from "@/modules/documents/infrastructure/supabase-repository"
 import { SupabaseDocumentAuthorizationService, extractDocumentActorContext } from "@/modules/documents/application/auth"
@@ -14,14 +13,14 @@ export async function GET(request: Request) {
     const results = await repo.search({
       title: searchParams.get("title") || undefined,
       documentType: searchParams.get("documentType") || undefined,
-      status: searchParams.get("status") as any || undefined,
+      status: searchParams.get("status") as import("@/modules/documents/types").DocumentStatus | undefined,
       folderId: searchParams.get("folderId") || undefined,
       limit: Number(searchParams.get("limit")) || 50,
       offset: Number(searchParams.get("offset")) || 0,
     })
     return apiOk(results)
-  } catch (err: any) {
-    return apiError("DOCUMENTS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("DOCUMENTS_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
 
@@ -48,7 +47,7 @@ export async function POST(request: Request) {
       createdByEmployeeId: actor.employeeId,
     })
     return apiOk(result, 201)
-  } catch (err: any) {
-    return apiError("DOCUMENT_CREATE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("DOCUMENT_CREATE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   if (!email || !name) {
     try {
       const { data: allUsers } = await admin.auth.admin.listUsers()
-      const u = allUsers?.users?.find((u: any) => u.id === userId)
+      const u = allUsers?.users?.find((u: { id: string }) => u.id === userId)
       if (u) {
         email = email || u.email || ""
         name = name || u.user_metadata?.name || u.user_metadata?.full_name || ""

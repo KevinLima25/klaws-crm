@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCommunicationRepository } from "@/modules/communication/infrastructure/supabase-repository"
 import { CommunicationService } from "@/modules/communication/application/service"
@@ -26,13 +25,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       idempotencyKey: parsed.data.idempotencyKey,
     })
     return apiOk(result)
-  } catch (err: any) {
-    if (err.message === "CONVERSATION_ALREADY_ASSIGNED") {
-      return apiError("CONVERSATION_ALREADY_ASSIGNED", err.message, 409)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg === "CONVERSATION_ALREADY_ASSIGNED") {
+      return apiError("CONVERSATION_ALREADY_ASSIGNED", msg, 409)
     }
-    if (err.message === "EMPLOYEE_NOT_AUTHORIZED") {
-      return apiError("EMPLOYEE_NOT_AUTHORIZED", err.message, 403)
+    if (msg === "EMPLOYEE_NOT_AUTHORIZED") {
+      return apiError("EMPLOYEE_NOT_AUTHORIZED", msg, 403)
     }
-    return apiError("ASSIGN_FAILED", err.message, 500)
+    return apiError("ASSIGN_FAILED", msg, 500)
   }
 }

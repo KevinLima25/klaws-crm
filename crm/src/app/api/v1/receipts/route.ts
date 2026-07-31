@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     if (error) throw error
 
     return apiOk({ id: data.id as string }, 201)
-  } catch (err: any) {
-    return apiError("RECEIPT_CREATE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("RECEIPT_CREATE_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
 
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
     if (error) throw error
 
     return apiOk(data ?? [])
-  } catch (err: any) {
-    return apiError("RECEIPTS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("RECEIPTS_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

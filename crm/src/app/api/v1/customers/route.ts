@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCustomerRepository } from "@/modules/customer/infrastructure/supabase-repository"
 import { extractCustomerActorContext } from "@/modules/customer/application/auth"
@@ -21,8 +20,8 @@ export async function GET(request: Request) {
       offset: Number(searchParams.get("offset")) || 0,
     })
     return apiOk(results)
-  } catch (err: any) {
-    return apiError("CUSTOMERS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("CUSTOMERS_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }
 
@@ -39,10 +38,11 @@ export async function POST(request: Request) {
     const repo = new SupabaseCustomerRepository(supabase)
     const result = await repo.create({ ...parsed.data, sourceSystem: parsed.data.sourceSystem ?? "klaws" })
     return apiOk(result, 201)
-  } catch (err: any) {
-    if (err.message?.includes("uq_customers_cpf")) {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg.includes("uq_customers_cpf")) {
       return apiError("DUPLICATE_CPF", "CPF já cadastrado", 409)
     }
-    return apiError("CUSTOMER_CREATE_FAILED", err.message, 500)
+    return apiError("CUSTOMER_CREATE_FAILED", msg, 500)
   }
 }

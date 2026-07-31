@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCustomerAuthorizationService } from "@/modules/customer/application/auth"
 import { apiOk, apiError } from "@/modules/customer/api/http"
@@ -21,10 +20,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
     if (error) throw error
     return apiOk(data)
-  } catch (err: any) {
-    if (err.message === "TIMELINE_RESTRICTED") {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg === "TIMELINE_RESTRICTED") {
       return apiError("TIMELINE_RESTRICTED", "Acesso restrito a líderes ou superiores", 403)
     }
-    return apiError("TIMELINE_FETCH_FAILED", err.message, 500)
+    return apiError("TIMELINE_FETCH_FAILED", msg, 500)
   }
 }

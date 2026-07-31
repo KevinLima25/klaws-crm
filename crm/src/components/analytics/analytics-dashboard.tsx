@@ -31,14 +31,15 @@ export function AnalyticsDashboard() {
     try {
       const data = await analyticsFetch<Metric[]>("/api/v1/analytics/metrics")
       setMetrics(data)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMetrics()
   }, [])
 
@@ -50,8 +51,8 @@ export function AnalyticsDashboard() {
         body: JSON.stringify({}),
       })
       await fetchMetrics()
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setRefreshing(false)
     }

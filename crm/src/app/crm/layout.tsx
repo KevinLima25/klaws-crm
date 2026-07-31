@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { CrmSidebar } from "@/components/crm-sidebar"
 import { Button } from "@/components/ui/button"
 import { Menu } from "lucide-react"
+import { ToastProviderWrapper } from "@/components/ui/toast-provider"
 
 export default function CrmLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -20,6 +21,7 @@ export default function CrmLayout({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false)
   }, [pathname])
 
@@ -34,7 +36,8 @@ export default function CrmLayout({ children }: { children: ReactNode }) {
   }, [mobileOpen])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#131520]">
+    <ToastProviderWrapper>
+      <div className="flex h-screen overflow-hidden bg-[#131520]">
       {/* Desktop sidebar */}
       <div className="hidden md:flex">
         <CrmSidebar />
@@ -72,5 +75,6 @@ export default function CrmLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
     </div>
+    </ToastProviderWrapper>
   )
 }

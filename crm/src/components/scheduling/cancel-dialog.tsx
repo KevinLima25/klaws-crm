@@ -29,8 +29,8 @@ export function CancelDialog({ appointmentId, onClose, onCancelled }: Props) {
         }
       )
       onCancelled()
-    } catch (err: any) {
-      setError(err.message || "Erro ao cancelar")
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || "Erro ao cancelar")
     } finally {
       setSubmitting(false)
     }

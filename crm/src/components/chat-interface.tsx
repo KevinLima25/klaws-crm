@@ -25,11 +25,18 @@ export function ChatInterface() {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(async ({ data }) => {
       if (data.user) {
         setUserId(data.user.id)
         setUserName(data.user.user_metadata?.name || data.user.email?.split('@')[0] || "")
-        loadMessages(data.user.id)
+        const supabase2 = createClient()
+        const { data: msgs } = await supabase2
+          .from("chat_messages")
+          .select("*")
+          .eq("user_id", data.user.id)
+          .order("created_at", { ascending: true })
+          .limit(100)
+        if (msgs) setMessages(msgs)
       }
     })
   }, [])
@@ -39,17 +46,6 @@ export function ChatInterface() {
       scrollRef.current.scrollIntoView({ behavior: "smooth" })
     }
   }, [messages])
-
-  async function loadMessages(uid: string) {
-    const supabase = createClient()
-    const { data } = await supabase
-      .from("chat_messages")
-      .select("*")
-      .eq("user_id", uid)
-      .order("created_at", { ascending: true })
-      .limit(100)
-    if (data) setMessages(data)
-  }
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault()

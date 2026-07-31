@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
 import { calculatePeriodRange } from "@/modules/analytics/domain/rules"
-import { score } from "@/modules/reconciliation/scoring"
 
 export class RefreshMetrics {
   async execute(codes?: string[], period?: string) {

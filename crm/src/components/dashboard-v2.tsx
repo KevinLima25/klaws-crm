@@ -6,8 +6,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { LoadingState } from "@/components/loading-state"
 import {
   Trophy, DollarSign, CheckCircle, XCircle, TrendingUp, Medal, Target, Users, Star, User, Percent,
-  ArrowUpRight, ShieldCheck, Activity, BarChart3, Calendar, MessageSquare, ScanLine, Smartphone, ArrowRight,
-  Clock, FileText, Zap, Upload, Database, AlertTriangle, RefreshCw, CheckSquare, Settings,
+  ShieldCheck, Activity, BarChart3, MessageSquare, ScanLine,
+  FileText, Zap, Upload, Database, AlertTriangle, RefreshCw, CheckSquare, Settings,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -200,6 +200,7 @@ export function DashboardV2() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData(period)
   }, [period, loadData])
 

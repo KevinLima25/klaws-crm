@@ -7,6 +7,7 @@ import { documentFetch } from "@/lib/documents/client"
 
 export function DocumentWorkspace() {
   const [query, setQuery] = useState("")
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [results, setResults] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -17,10 +18,10 @@ export function DocumentWorkspace() {
     setLoading(true)
     setError(null)
     try {
-      const data = await documentFetch<any[]>(`/api/v1/documents?title=${encodeURIComponent(q.trim())}`)
+      const data = await documentFetch<Record<string, unknown>[]>(`/api/v1/documents?title=${encodeURIComponent(q.trim())}`)
       setResults(data)
-    } catch (err: any) {
-      setError(err.message || "Erro ao buscar documentos")
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || "Erro ao buscar documentos")
     } finally {
       setLoading(false)
     }

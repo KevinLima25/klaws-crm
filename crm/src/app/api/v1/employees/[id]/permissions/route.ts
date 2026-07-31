@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseEffectivePermissionService } from "@/modules/employee/security/effective-permissions"
 import { apiOk, apiError } from "@/modules/employee/api/http"
@@ -29,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       results.push({ code, allowed })
     }
     return apiOk(results)
-  } catch (err: any) {
-    return apiError("PERMISSIONS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("PERMISSIONS_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

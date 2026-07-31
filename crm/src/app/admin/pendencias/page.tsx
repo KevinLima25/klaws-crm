@@ -122,18 +122,20 @@ export default function PendenciasPage() {
       const json = await res.json()
       setItems(json.data || [])
       setTotal(json.total || 0)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Unknown error")
     } finally {
       setLoading(false)
     }
   }, [page, filtroTipo, filtroStatus])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (canView) loadData()
   }, [canView, loadData])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPage(1)
   }, [filtroTipo, filtroStatus])
 

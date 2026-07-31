@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { EmployeeRepository, EmployeeSearchInput } from "../application/contracts"
+import type { EmployeeSummary } from "../types"
 import { normalizeEnrollment } from "../domain/rules"
 
 export class SupabaseEmployeeRepository implements EmployeeRepository {
@@ -33,7 +34,7 @@ export class SupabaseEmployeeRepository implements EmployeeRepository {
       if (input.roleId) assignmentQuery = assignmentQuery.eq("role_id", input.roleId)
       const { data: assignments } = await assignmentQuery
       if (assignments) {
-        query = query.in("id", assignments.map((a: any) => a.employee_id))
+        query = query.in("id", assignments.map((a: Record<string, unknown>) => a.employee_id as string))
       }
     }
 
@@ -44,20 +45,20 @@ export class SupabaseEmployeeRepository implements EmployeeRepository {
     if (error) throw error
     if (!data) return []
 
-    const ids = data.map((r: any) => r.id)
+    const ids = data.map((r: Record<string, unknown>) => r.id as string)
     const assignments = await this.resolveAssignments(ids)
-    const assignmentMap = new Map(assignments.map((a: any) => [a.employee_id, a]))
+    const assignmentMap = new Map(assignments.map((a: Record<string, unknown>) => [a.employee_id as string, a]))
 
-    return data.map((row: any) => ({
-      id: row.id,
-      internalEnrollment: row.internal_enrollment,
-      fullName: row.full_name,
-      maskedCpf: row.cpf ? `${row.cpf.slice(0, 3)}.***.***-${row.cpf.slice(-2)}` : null,
-      corporateEmail: row.corporate_email,
-      status: row.status,
-      roleName: assignmentMap.get(row.id)?.role_name ?? null,
-      departmentName: assignmentMap.get(row.id)?.department_name ?? null,
-    }))
+    return data.map((row: Record<string, unknown>) => ({
+      id: row.id as string,
+      internalEnrollment: row.internal_enrollment as string,
+      fullName: row.full_name as string,
+      maskedCpf: row.cpf ? `${(row.cpf as string).slice(0, 3)}.***.***-${(row.cpf as string).slice(-2)}` : null,
+      corporateEmail: row.corporate_email as string,
+      status: row.status as string,
+      roleName: (assignmentMap.get(row.id as string) as Record<string, unknown>)?.role_name as string ?? null,
+      departmentName: (assignmentMap.get(row.id as string) as Record<string, unknown>)?.department_name as string ?? null,
+    })) as EmployeeSummary[]
   }
 
   async getById(id: string) {
