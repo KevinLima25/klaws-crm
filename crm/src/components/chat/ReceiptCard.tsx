@@ -3,11 +3,11 @@
 import { cn } from "@/lib/utils";
 import { Upload, Clock, Loader2, CheckCircle, AlertTriangle, FileText, Image, XCircle } from "lucide-react";
 
-export type ReceiptStatus = 
-  | "received" 
-  | "processing" 
-  | "success" 
-  | "manual_review" 
+export type ReceiptStatus =
+  | "received"
+  | "processing"
+  | "success"
+  | "manual_review"
   | "error";
 
 export interface ReceiptFile {
@@ -118,7 +118,7 @@ export function ReceiptCard({ status, text, files, timestamp }: ReceiptCardProps
         <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg shrink-0", config.iconColor)}>
           <Icon className="h-4 w-4" />
         </div>
-        
+
         <div className="flex-1 min-w-0">
           <h4 className="text-sm font-semibold text-slate-800 tracking-wide">
             {config.title}
@@ -130,16 +130,16 @@ export function ReceiptCard({ status, text, files, timestamp }: ReceiptCardProps
           {files.length > 0 && (
             <div className="mt-3 space-y-2">
               {files.map((file, index) => (
-                <div 
+                <div
                   key={`${file.fileName}-${index}`}
                   className="flex items-start gap-2.5 p-2.5 bg-white/70 rounded-lg border border-slate-100"
                 >
-                  <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg shrink-0", 
+                  <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg shrink-0",
                     file.fileType?.startsWith("image/") ? "bg-emerald-50 text-emerald-500" : "bg-sky-50 text-sky-500"
                   )}>
                     {getFileIcon(file.fileName)}
                   </div>
-                  
+
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-700 truncate">
                       {file.fileName}
@@ -154,8 +154,8 @@ export function ReceiptCard({ status, text, files, timestamp }: ReceiptCardProps
                       {file.valid !== undefined && (
                         <span className={cn(
                           "px-1.5 py-0.5 rounded text-[10px] font-medium",
-                          file.valid 
-                            ? "bg-green-100 text-green-700" 
+                          file.valid
+                            ? "bg-green-100 text-green-700"
                             : "bg-yellow-100 text-yellow-700"
                         )}>
                           {file.valid ? "Válido" : "Conferir"}

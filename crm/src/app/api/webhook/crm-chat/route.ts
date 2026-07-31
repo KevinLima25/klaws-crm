@@ -10,8 +10,8 @@ export async function POST(request: Request) {
     const data = await response.json()
 
     // Só processa como OCR se o texto contiver marcadores reais de comprovante
-    const isOCRResponse = data.text && typeof data.text === "string" && 
-      (data.text.includes("Arquivo:") || data.text.includes("Valor identificado:") || 
+    const isOCRResponse = data.text && typeof data.text === "string" &&
+      (data.text.includes("Arquivo:") || data.text.includes("Valor identificado:") ||
        data.text.includes("Data:") || data.text.includes("Recebedor:"))
 
     if (isOCRResponse) {

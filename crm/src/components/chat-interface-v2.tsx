@@ -372,7 +372,7 @@ export function ChatInterfaceV2() {
         variant: "destructive",
         duration: 5000,
       })
-      
+
       const { data: errMsg } = await supabase
         .from("chat_messages")
         .insert({
