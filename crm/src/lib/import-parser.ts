@@ -2,15 +2,15 @@ import * as XLSX from 'xlsx'
 
 export type ImportRow = {
   origem: string
-  matricula?: any
-  nome?: any
-  cpf?: any
-  valor?: any
-  data_pagamento?: any
-  banco?: any
-  agencia?: any
-  conta?: any
-  documento?: any
+  matricula?: unknown
+  nome?: unknown
+  cpf?: unknown
+  valor?: unknown
+  data_pagamento?: unknown
+  banco?: unknown
+  agencia?: unknown
+  conta?: unknown
+  documento?: unknown
   linha_original?: string | null
   arquivo_nome?: string | null
 }
@@ -47,15 +47,15 @@ export function parseCSV(buffer: Buffer, filename: string): ImportResult {
   try {
     const wb = XLSX.read(buffer, { type: 'buffer', raw: true, cellDates: false })
     const ws = wb.Sheets[wb.SheetNames[0]]
-    const json = XLSX.utils.sheet_to_json<any>(ws, { defval: null, raw: true })
+    const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: null, raw: true })
     result.total = json.length
     for (const row of json) {
       const mapped = mapRow(row, filename)
       if (mapped) { mapped.arquivo_nome = filename; result.rows.push(mapped) }
     }
     result.imported = result.rows.length
-  } catch (e: any) {
-    result.errors.push(`Erro ao ler CSV: ${e.message}`)
+  } catch (e: unknown) {
+    result.errors.push(`Erro ao ler CSV: ${e instanceof Error ? e.message : String(e)}`)
   }
   return result
 }
@@ -65,15 +65,15 @@ export function parseXLSX(buffer: Buffer, filename: string): ImportResult {
   try {
     const wb = XLSX.read(buffer, { type: 'buffer', cellDates: false })
     const ws = wb.Sheets[wb.SheetNames[0]]
-    const json = XLSX.utils.sheet_to_json<any>(ws, { defval: null, raw: true })
+    const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: null, raw: true })
     result.total = json.length
     for (const row of json) {
       const mapped = mapRow(row, filename)
       if (mapped) { mapped.arquivo_nome = filename; result.rows.push(mapped) }
     }
     result.imported = result.rows.length
-  } catch (e: any) {
-    result.errors.push(`Erro ao ler arquivo: ${e.message}`)
+  } catch (e: unknown) {
+    result.errors.push(`Erro ao ler arquivo: ${e instanceof Error ? e.message : String(e)}`)
   }
   return result
 }
@@ -89,8 +89,8 @@ export function parseCTN(buffer: Buffer, filename: string): ImportResult {
       if (row) { row.arquivo_nome = filename; result.rows.push(row) }
     }
     result.imported = result.rows.length
-  } catch (e: any) {
-    result.errors.push(`Erro ao ler CTN: ${e.message}`)
+  } catch (e: unknown) {
+    result.errors.push(`Erro ao ler CTN: ${e instanceof Error ? e.message : String(e)}`)
   }
   return result
 }
@@ -143,11 +143,11 @@ function parseCTNLine(line: string, filename: string): ImportRow | null {
   return row
 }
 
-function mapRow(input: any, filename: string): ImportRow | null {
+function mapRow(input: Record<string, unknown>, filename: string): ImportRow | null {
   const headers = Object.keys(input).filter(k => k !== '__rowNum__')
   if (headers.length === 0) return null
 
-  const mapped: Record<string, any> = {}
+  const mapped: Record<string, unknown> = {}
   for (const [field, aliases] of Object.entries(FIELD_MAP)) {
     for (const alias of aliases) {
       const key = headers.find(h => normalizeHeader(h) === alias)
