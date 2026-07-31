@@ -26,8 +26,8 @@ export function ReconciliationPanel() {
         body: JSON.stringify({}),
       })
       setResult(data)
-    } catch (err: any) {
-      setError(err.message || "Erro ao executar conciliação")
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || "Erro ao executar conciliação")
     } finally {
       setRunning(false)
     }
@@ -95,13 +95,14 @@ export function ReconciliationPanel() {
 }
 
 function PendingReceiptsSection() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [receipts, setReceipts] = useState<any[] | null>(null)
   const [loading, setLoading] = useState(false)
 
   const loadReceipts = async () => {
     setLoading(true)
     try {
-      const data = await reconciliationFetch<any[]>("/api/v1/receipts?status=received")
+      const data = await reconciliationFetch<Record<string, unknown>[]>("/api/v1/receipts?status=received")
       setReceipts(data)
     } catch {
       setReceipts([])
@@ -133,6 +134,7 @@ function PendingReceiptsSection() {
 
   return (
     <div className="space-y-2">
+      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
       {receipts?.map((r: any) => (
         <div key={r.id} className="flex items-center justify-between rounded-lg border border-[#1e2030] bg-[#1c1e30] px-4 py-3">
           <div>

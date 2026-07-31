@@ -6,10 +6,16 @@ import { Loader2, Upload, FileText, CheckCircle2, AlertCircle } from "lucide-rea
 import { PageHeader } from "@/components/page-header"
 import { LoadingState } from "@/components/loading-state"
 
+type ImportResult = {
+  total: number
+  imported: number
+  errors?: string[]
+}
+
 export default function ImportarPage() {
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<any>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState("")
 
   async function handleSubmit(e: React.FormEvent) {
@@ -92,11 +98,11 @@ export default function ImportarPage() {
               <p>Registros importados: <strong>{result.imported}</strong></p>
               <p>Linhas com erro: <strong>{result.errors?.length || 0}</strong></p>
             </div>
-            {result.errors?.length > 0 && (
+            {result.errors && result.errors.length > 0 && (
               <div className="mt-3 text-sm text-rose-300">
                 <p className="font-medium">Erros encontrados:</p>
                 <ul className="list-disc pl-5 mt-1">
-                  {result.errors.map((e: string, i: number) => <li key={i}>{e}</li>)}
+                  {result.errors.map((e, i) => <li key={i}>{e}</li>)}
                 </ul>
               </div>
             )}

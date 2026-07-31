@@ -5,6 +5,7 @@ import type {
   DocumentRepository,
   DocumentSearchInput,
 } from "./contracts";
+import { randomBytes, createHash } from "node:crypto";
 import { assertValidSha256, assertDocumentNotDeleted } from "../domain/rules";
 
 export class CreateDocument {
@@ -61,7 +62,7 @@ export class UploadDocumentVersion {
 
     const doc = await this.repository.getById(input.documentId);
     if (!doc) throw new Error("DOCUMENT_NOT_FOUND");
-    assertDocumentNotDeleted((doc as any).status);
+    assertDocumentNotDeleted((doc as Record<string, unknown>).status as import("@/modules/documents/types").DocumentStatus);
 
     const sha256 = this.computeSha256(input.bytes);
     assertValidSha256(sha256);
@@ -87,8 +88,7 @@ export class UploadDocumentVersion {
   }
 
   private computeSha256(bytes: Buffer): string {
-    const crypto = require("node:crypto");
-    return crypto.createHash("sha256").update(bytes).digest("hex");
+    return createHash("sha256").update(bytes).digest("hex");
   }
 }
 
@@ -237,9 +237,8 @@ export class CreateTemporaryShare {
     expiresAt: string;
   }) {
     await this.authorization.assertMayShare(actorEmployeeId, input.documentId);
-    const crypto = require("node:crypto");
-    const token = crypto.randomBytes(32).toString("hex");
-    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const token = createHash("sha256").update(randomBytes(32).toString("hex")).digest("hex");
+    const tokenHash = token;
 
     return this.repository.createShare({
       documentId: input.documentId,

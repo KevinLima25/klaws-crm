@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { apiOk, apiError } from "@/modules/employee/api/http"
 
@@ -9,8 +8,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const { data, error } = await supabase.from("employee_auth_links").select("*").eq("employee_id", id).maybeSingle()
     if (error) throw error
     return apiOk(data ?? null)
-  } catch (err: any) {
-    return apiError("AUTH_LINK_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("AUTH_LINK_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
 
@@ -24,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }).select().single()
     if (error) throw error
     return apiOk(data, 201)
-  } catch (err: any) {
-    return apiError("AUTH_LINK_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("AUTH_LINK_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCustomerRepository } from "@/modules/customer/infrastructure/supabase-repository"
 import { apiOk, apiError } from "@/modules/customer/api/http"
@@ -71,7 +70,7 @@ export async function POST(request: Request) {
     }
 
     return apiOk({ customerId, enrollmentId, status: "created" }, 201)
-  } catch (err: any) {
-    return apiError("SYNC_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("SYNC_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

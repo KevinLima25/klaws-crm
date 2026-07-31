@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     })
 
     return apiOk({ processed: true })
-  } catch (err: any) {
-    return apiError("CALLBACK_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("CALLBACK_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

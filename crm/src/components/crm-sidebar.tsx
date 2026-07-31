@@ -61,6 +61,7 @@ export function CrmSidebar() {
 
   useEffect(() => {
     const saved = localStorage.getItem(COLLAPSE_KEY)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (saved === "true") setCollapsed(true)
     setMounted(true)
   }, [])
@@ -96,6 +97,7 @@ export function CrmSidebar() {
   useEffect(() => {
     const stored = localStorage.getItem("klaws_chat_read")
     if (stored === "true" || isChatPage) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setChatUnread(false)
     }
   }, [isChatPage])

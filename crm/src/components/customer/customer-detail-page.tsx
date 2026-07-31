@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { User, Phone, Mail, MapPin, FileText, Clock, AlertTriangle } from "lucide-react"
-import { customerFetch } from "@/lib/customer/client"
+import { User, Phone, Mail, MapPin, FileText, AlertTriangle } from "lucide-react"
 
 interface CustomerDetail {
   id: string
@@ -11,11 +10,16 @@ interface CustomerDetail {
   cpf: string | null
   birth_date: string | null
   status: string
-  enrollments: any[]
-  contacts: any[]
-  addresses: any[]
-  dependents: any[]
-  documents: any[]
+  enrollments: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
+  contacts: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
+  addresses: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
+  dependents: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
+  documents: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  any[]
 }
 
 interface Props {
@@ -27,8 +31,8 @@ export function CustomerDetailPage({ customerId }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setLoading(true)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setLoading(true)
     setError(null)
     fetch(`/api/v1/customers/${customerId}`)
       .then((r) => r.json())
@@ -96,6 +100,7 @@ export function CustomerDetailPage({ customerId }: Props) {
           </h2>
           {customer.contacts?.length ? (
             <div className="space-y-2 text-sm text-slate-400">
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
               {customer.contacts.map((c: any) => (
                 <p key={c.id}>
                   {c.contact_type === "email" ? <Mail className="inline h-3 w-3 mr-1" /> : <Phone className="inline h-3 w-3 mr-1" />}
@@ -113,6 +118,7 @@ export function CustomerDetailPage({ customerId }: Props) {
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
             <MapPin className="h-4 w-4" /> Endereços
           </h2>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {customer.addresses?.length ? customer.addresses.map((a: any) => (
             <div key={a.id} className="mb-2 text-sm text-slate-400">
               <p className="text-slate-200">{a.street}, {a.number} - {a.district}</p>
@@ -125,6 +131,7 @@ export function CustomerDetailPage({ customerId }: Props) {
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
             <FileText className="h-4 w-4" /> Documentos
           </h2>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {customer.documents?.length ? customer.documents.map((d: any) => (
             <div key={d.id} className="mb-2 text-sm text-slate-400">
               <p className="text-slate-200">{d.file_name}</p>

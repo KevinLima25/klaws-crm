@@ -15,9 +15,10 @@ interface Props {
   onSlotBooked: () => void
 }
 
-export function SlotPicker({ date, slots, onSlotBooked }: Props) {
+export function SlotPicker({ date: _date, slots, onSlotBooked }: Props) {
+  void _date
   const [selected, setSelected] = useState<string | null>(null)
-  const [booking, setBooking] = useState(false)
+  const [booking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -43,8 +44,8 @@ export function SlotPicker({ date, slots, onSlotBooked }: Props) {
       })
       setSuccess(`Agendado para ${formatTime(slot.start)}`)
       onSlotBooked()
-    } catch (err: any) {
-      setError(err.message || "Erro ao agendar")
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || "Erro ao agendar")
     } finally {
       setSelected(null)
     }

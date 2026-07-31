@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const result = await refresher.execute(parsed.data.metricCodes, parsed.data.period)
 
     return apiOk(result)
-  } catch (err: any) {
-    return apiError("REFRESH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("REFRESH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

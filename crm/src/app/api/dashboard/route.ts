@@ -41,15 +41,14 @@ export async function GET(req: Request) {
   const admin = createAdminClient()
   const url = new URL(req.url)
   const period = url.searchParams.get("period") || "30"
-  const statusFilter = url.searchParams.get("status") || undefined
-
   const since = dateFilter(period)
 
-  function applyPeriod<T extends Record<string, any>>(
-    q: any,
+  function applyPeriod<T>(
+    q: T,
     dateCol: string
-  ) {
-    if (since) return q.gte(dateCol, since) as typeof q
+  ): T {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (since) return (q as any).gte(dateCol, since) as T
     return q
   }
 
@@ -61,7 +60,8 @@ export async function GET(req: Request) {
       .select("usuario_baixa, homologado, valor_gerado")
       .neq("usuario_baixa", "")
       .not("usuario_baixa", "is", null),
-    admin.rpc("get_conciliacao_status_counts" as any).select("*").then(r => r) as Promise<any>,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (admin.rpc as any)("get_conciliacao_status_counts").select("*"),
     admin.from("importacoes").select("id", { count: "exact", head: true }),
     admin.from("comprovantes").select("id", { count: "exact", head: true }),
     applyPeriod(
@@ -82,21 +82,21 @@ export async function GET(req: Request) {
   if (adimpRes.error) return NextResponse.json({ error: adimpRes.error.message }, { status: 500 })
 
   const funcionarioNames = new Set(
-    (funcRes.data || []).map((f: any) => f.nome?.trim().toLowerCase()).filter(Boolean)
+    (funcRes.data || []).map((f: { nome: string | null }) => f.nome?.trim().toLowerCase()).filter(Boolean)
   )
 
-  const allVendas = (vendasRes.data || []).filter((r: any) => r.promotor_vendas)
+  const allVendas = (vendasRes.data || []).filter((r: { promotor_vendas: string | null }) => r.promotor_vendas)
 
-  const totalVendas = allVendas.reduce((s: number, v: any) => s + Number(v.vendas || 0), 0)
-  const totalHomologados = allVendas.reduce((s: number, v: any) => s + Number(v.homologados_totais || 0), 0)
+  const totalVendas = allVendas.reduce((s: number, v: { vendas: number | null }) => s + Number(v.vendas || 0), 0)
+  const totalHomologados = allVendas.reduce((s: number, v: { homologados_totais: number | null }) => s + Number(v.homologados_totais || 0), 0)
 
   const vendasRanking = allVendas
-    .filter((r: any) => funcionarioNames.has(r.promotor_vendas.trim().toLowerCase()))
-    .sort((a: any, b: any) => (b.vendas || 0) - (a.vendas || 0))
+    .filter((r: { promotor_vendas: string }) => funcionarioNames.has(r.promotor_vendas.trim().toLowerCase()))
+    .sort((a: { vendas: number | null }, b: { vendas: number | null }) => (b.vendas || 0) - (a.vendas || 0))
 
   const adimpMap = new Map<string, { total: number; count: number; homologadoCount: number; naoHomologadoCount: number }>()
   let totalAdimp = 0
-  for (const r of adimpRes.data || []) {
+  for (const r of (adimpRes.data || []) as { usuario_baixa: string | null; valor_gerado: number | null; homologado: string | null }[]) {
     const nome = (r.usuario_baixa || "").trim()
     if (!nome) continue
     const valor = Number(r.valor_gerado) || 0
@@ -121,9 +121,9 @@ export async function GET(req: Request) {
     .filter((r) => funcionarioNames.has(r.nome.trim().toLowerCase()))
     .sort((a, b) => b.total_gerado - a.total_gerado)
 
-  let conciliationStatusCounts: Record<string, number> = {}
+  const conciliationStatusCounts: Record<string, number> = {}
   if (concStatusRes.data && Array.isArray(concStatusRes.data)) {
-    for (const row of concStatusRes.data) {
+    for (const row of concStatusRes.data as { status: string; count: number }[]) {
       conciliationStatusCounts[row.status] = row.count
     }
   }

@@ -12,31 +12,31 @@ export async function GET() {
 
     const { data: profiles } = await admin.from("profiles").select("*")
 
-    const profileMap = new Map((profiles || []).map((p: any) => [p.id, p]))
+    const profileMap = new Map((profiles || []).map((p: { id: string }) => [p.id, p]))
 
-    const users = (authData.users || []).map((u: any) => {
-      const profile = profileMap.get(u.id) || {}
+    const users = (authData.users || []).map((u: { id: string; email?: string | null; banned_until?: string | null; user_metadata?: Record<string, unknown> | null; created_at: string }) => {
+      const profile = profileMap.get(u.id) as Record<string, unknown> | undefined
       
       // Determine active status: true if not banned and not marked inactive in metadata/profile
-      const isBanned = u.banned_until && new Date(u.banned_until) > new Date()
+      const isBanned = u.banned_until != null && new Date(u.banned_until) > new Date()
       const isActiveMeta = u.user_metadata?.active !== false
-      const isActiveProfile = profile.active !== false
+      const isActiveProfile = profile?.active !== false
       const active = !isBanned && isActiveMeta && isActiveProfile
 
       return {
         id: u.id,
         email: u.email,
-        name: profile.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "",
-        cargo: profile.cargo || u.user_metadata?.cargo || "NÃO DEFINIDO",
-        avatar_url: profile.avatar_url || "",
+        name: (profile?.full_name as string) || (u.user_metadata?.name as string) || u.email?.split("@")[0] || "",
+        cargo: (profile?.cargo as string) || (u.user_metadata?.cargo as string) || "NÃO DEFINIDO",
+        avatar_url: (profile?.avatar_url as string) || "",
         active: active,
         created_at: u.created_at,
       }
     })
 
     return NextResponse.json({ users })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Erro interno do servidor" }, { status: 500 })
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Erro interno do servidor" }, { status: 500 })
   }
 }
 
@@ -94,7 +94,7 @@ export async function PUT(req: Request) {
     }
 
     return NextResponse.json({ error: "Nenhum campo para atualizar informado" }, { status: 400 })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Erro interno do servidor" }, { status: 500 })
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Erro interno do servidor" }, { status: 500 })
   }
 }

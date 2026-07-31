@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseDocumentRepository } from "@/modules/documents/infrastructure/supabase-repository"
 import { SupabaseDocumentAuthorizationService, extractDocumentActorContext } from "@/modules/documents/application/auth"
@@ -16,8 +15,8 @@ export async function GET(
     const doc = await repo.getById(id)
     if (!doc) return apiError("DOCUMENT_NOT_FOUND", "Documento não encontrado", 404)
     return apiOk(doc)
-  } catch (err: any) {
-    return apiError("DOCUMENT_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("DOCUMENT_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
 
@@ -34,7 +33,8 @@ export async function DELETE(
     const repo = new SupabaseDocumentRepository(supabase)
     await repo.updateStatus({ documentId: id, status: "deleted", actorEmployeeId: actor.employeeId })
     return apiOk({ deleted: true })
-  } catch (err: any) {
-    return apiError("DOCUMENT_DELETE_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    return apiError("DOCUMENT_DELETE_FAILED", msg, 500)
   }
 }

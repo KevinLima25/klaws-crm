@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCustomerRepository } from "@/modules/customer/infrastructure/supabase-repository"
 import { SupabaseCustomerAuthorizationService } from "@/modules/customer/application/auth"
@@ -18,7 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const customer = await repo.getById(id)
     if (!customer) return apiError("NOT_FOUND", "Customer not found", 404)
     return apiOk(customer)
-  } catch (err: any) {
-    return apiError("CUSTOMER_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("CUSTOMER_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

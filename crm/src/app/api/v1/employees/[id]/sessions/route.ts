@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { apiOk, apiError } from "@/modules/employee/api/http"
 
@@ -10,7 +9,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       .select("*").eq("employee_id", id).order("started_at", { ascending: false })
     if (error) throw error
     return apiOk(data)
-  } catch (err: any) {
-    return apiError("SESSIONS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("SESSIONS_FETCH_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }

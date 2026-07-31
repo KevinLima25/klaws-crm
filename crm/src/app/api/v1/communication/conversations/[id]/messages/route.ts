@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCommunicationRepository } from "@/modules/communication/infrastructure/supabase-repository"
 import { CommunicationService } from "@/modules/communication/application/service"
@@ -26,13 +25,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ...parsed.data,
     })
     return apiOk(result, 201)
-  } catch (err: any) {
-    if (err.message === "AI_HANDOFF_LOCKED") {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error"
+    if (msg === "AI_HANDOFF_LOCKED") {
       return apiError("AI_HANDOFF_LOCKED", "AI cannot respond after handoff", 403)
     }
-    if (err.message === "MESSAGE_DUPLICATE") {
-      return apiError("MESSAGE_DUPLICATE", err.message, 409)
+    if (msg === "MESSAGE_DUPLICATE") {
+      return apiError("MESSAGE_DUPLICATE", msg, 409)
     }
-    return apiError("MESSAGE_FAILED", err.message, 500)
+    return apiError("MESSAGE_FAILED", msg, 500)
   }
 }

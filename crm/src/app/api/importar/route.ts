@@ -36,16 +36,15 @@ export async function POST(req: Request) {
 
     const admin = createAdminClient()
 
-    // Strip null fields to avoid schema cache issues
-    const cleanRows = normalized.rows.map((r: any) => {
-      const clean: any = {}
+    const cleanRows = normalized.rows.map((r: Record<string, unknown>) => {
+      const clean: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(r)) {
         if (v !== null && v !== undefined) clean[k] = v
       }
       return clean
     })
 
-    const { data, error } = await admin.from("importacoes").insert(cleanRows as any).select()
+    const { data, error } = await admin.from("importacoes").insert(cleanRows).select()
 
     if (error) {
       return NextResponse.json({ error: error.message, details: parsed.errors }, { status: 500 })
@@ -60,7 +59,7 @@ export async function POST(req: Request) {
       validationErrors: normalized.errors,
       rows: data?.length || 0,
     })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Erro interno" }, { status: 500 })
+  } catch (err: unknown) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Erro interno" }, { status: 500 })
   }
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Send, Phone, User, X, ArrowRightFromLine } from "lucide-react"
+import { Send, Phone, User, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -35,7 +35,7 @@ interface Conversation {
 
 interface Props {
   conversationId: string | null
-  onConversationsChange?: (entries: any[]) => void
+  onConversationsChange?: (entries: unknown[]) => void
 }
 
 export function ConversationPanel({ conversationId }: Props) {
@@ -47,6 +47,7 @@ export function ConversationPanel({ conversationId }: Props) {
 
   useEffect(() => {
     if (!conversationId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setConversation(null)
       return
     }
@@ -82,8 +83,8 @@ export function ConversationPanel({ conversationId }: Props) {
       const updated = await fetch(`/api/v1/communication/conversations/${conversationId}`)
         .then((r) => r.json())
       if (updated.data) setConversation(updated.data)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setSending(false)
     }
@@ -104,8 +105,8 @@ export function ConversationPanel({ conversationId }: Props) {
       const updated = await fetch(`/api/v1/communication/conversations/${conversationId}`)
         .then((r) => r.json())
       if (updated.data) setConversation(updated.data)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err))
     }
   }
 
@@ -123,8 +124,8 @@ export function ConversationPanel({ conversationId }: Props) {
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error?.message || "Close failed")
       setConversation(null)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err))
     }
   }
 

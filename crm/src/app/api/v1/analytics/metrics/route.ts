@@ -9,8 +9,8 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url)
     const codes = searchParams.get("codes")?.split(",").filter(Boolean)
-    const scopeType = searchParams.get("scopeType")
-    const scopeId = searchParams.get("scopeId")
+    // const scopeType = searchParams.get("scopeType")
+    // const scopeId = searchParams.get("scopeId")
 
     let query = supabase
       .from("metric_definitions")
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     if (error) throw error
 
     return apiOk(data ?? [])
-  } catch (err: any) {
-    return apiError("METRICS_FETCH_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("METRICS_FETCH_FAILED", err instanceof Error ? err.message : "Unknown error", 500)
   }
 }

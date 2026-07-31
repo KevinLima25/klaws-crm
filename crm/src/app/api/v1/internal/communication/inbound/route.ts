@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { SupabaseCommunicationRepository } from "@/modules/communication/infrastructure/supabase-repository"
 import { CommunicationService } from "@/modules/communication/application/service"
@@ -21,7 +20,7 @@ export async function POST(request: Request) {
 
     const result = await service.receiveInbound(parsed.data)
     return apiOk(result, 201)
-  } catch (err: any) {
-    return apiError("INBOUND_FAILED", err.message, 500)
+  } catch (err: unknown) {
+    return apiError("INBOUND_FAILED", err instanceof Error ? err.message : String(err), 500)
   }
 }
