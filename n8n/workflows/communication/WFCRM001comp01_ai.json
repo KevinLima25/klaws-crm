@@ -1,12 +1,21 @@
 {
-  "name": "Agente Comprovante (CRM Chat + OCR + IA)",
+  "updatedAt": "2026-07-31T13:46:07.000Z",
+  "createdAt": "2026-07-22T12:19:53.000Z",
+  "id": "WFCRM001comp01",
+  "name": "Agente_Comprovante",
+  "description": null,
+  "active": true,
+  "isArchived": false,
   "nodes": [
     {
       "id": "532b9474f98044e6942db0c62b27839c",
       "name": "Webhook Comprovante",
       "typeVersion": 2,
       "type": "n8n-nodes-base.webhook",
-      "position": [0, 300],
+      "position": [
+        0,
+        300
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "comprovante",
@@ -20,9 +29,12 @@
       "name": "VALIDAR ARQUIVO",
       "typeVersion": 1,
       "type": "n8n-nodes-base.code",
-      "position": [220, 300],
+      "position": [
+        220,
+        300
+      ],
       "parameters": {
-        "jsCode": "const TAMANHO_MAXIMO = 20 * 1024 * 1024;\nconst items = $input.all();\nif (!items || !items.length) return [{ json: { valido: false, erros: [\"sem itens\"] } }];\nconst item = items[0];\nlet buf = null;\nlet fileName = \"\";\nlet mimeType = \"\";\nlet binaryKey = \"\";\nlet createdFromBase64 = false;\n// 1. Check $binary first\nconst binKeys = Object.keys($binary || {});\nif (binKeys.length > 0) {\n  binaryKey = binKeys[0];\n  const bin = $binary[binaryKey];\n  if (bin) {\n    try { buf = await this.helpers.getBinaryDataBuffer(0, bin); } catch(e) {}\n    if (!buf) { try { buf = await this.helpers.getBinaryDataBuffer(0, binaryKey); } catch(e) {} }\n    if (!buf && bin.data) {\n      if (Buffer.isBuffer(bin.data)) buf = bin.data;\n      else if (typeof bin.data === \"string\") buf = Buffer.from(bin.data, \"base64\");\n    }\n    fileName = bin.fileName || \"\";\n    mimeType = bin.mimeType || \"\";\n  }\n}\n// 2. Check item.binary fallback\nif (!buf && item && item.binary) {\n  const ibk = Object.keys(item.binary);\n  if (ibk.length > 0) {\n    if (!binaryKey) binaryKey = ibk[0];\n    const ibKey = ibk[0];\n    const ib = item.binary[ibKey];\n    if (ib) {\n      try { buf = await this.helpers.getBinaryDataBuffer(0, ib); } catch(e) {}\n      if (!buf) { try { buf = await this.helpers.getBinaryDataBuffer(0, ibKey); } catch(e) {} }\n      if (!buf && ib.data) {\n        buf = Buffer.isBuffer(ib.data) ? ib.data : Buffer.from(ib.data, \"base64\");\n      }\n      fileName = fileName || ib.fileName || \"\";\n      mimeType = mimeType || ib.mimeType || \"\";\n    }\n  }\n}\n// 3. Check JSON body for base64-encoded file\nconst body = item.json.body || item.json || {};\nif (!buf && body.file_base64) {\n  try {\n    buf = Buffer.from(body.file_base64, \"base64\");\n    fileName = fileName || body.file_name || body.fileName || \"\";\n    mimeType = mimeType || body.file_type || body.fileType || \"application/octet-stream\";\n    createdFromBase64 = true;\n  } catch(e) {}\n}\n// 4. Final fallback: item.json.data\nif (!buf && item.json.data) {\n  try { buf = Buffer.from(item.json.data, \"base64\"); } catch(e) {}\n}\nif (!buf) return [{ json: { valido: false, erros: [\"sem_dados_binario\"] } }];\nif (buf.length > TAMANHO_MAXIMO) return [{ json: { valido: false, erros: [\"arquivo_excede_20mb\"], fileName, mimeType, fileSize: buf.length } }];\nconst validExtensions = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.tiff', '.tif', '.bmp', '.xls', '.xlsx', '.csv'];\nconst ext = fileName ? '.' + fileName.split('.').pop().toLowerCase() : '';\nif (fileName && !validExtensions.includes(ext)) return [{ json: { valido: false, erros: [\"extensao_nao_suportada: \" + ext], fileName, mimeType } }];\nconst crypto = require('crypto');\nconst hash = crypto.createHash('sha256').update(buf).digest('hex');\nconst caminho = '/home/node/.n8n-files/comprovantes/entrada/' + Date.now() + '_' + fileName;\nconst jsonOut = {\n  valido: true,\n  tem_binario: true,\n  fileName,\n  mimeType,\n  fileSize: buf.length,\n  hash_sha256: hash,\n  caminho_completo: caminho,\n  binario_key: binaryKey || 'file',\n  arquivo_nome: fileName,\n  arquivo_tipo: mimeType || 'application/octet-stream'\n};\nreturn [{ json: jsonOut, binary: item.binary || $binary || {} }];"
+        "jsCode": "const TAMANHO_MAXIMO = 20 * 1024 * 1024;\n\nif (!items || !items.length) return [{ json: { valido: false, erros: [\"sem itens\"] } }];\nconst item = items[0];\nlet buf = null;\nlet fileName = \"\";\nlet mimeType = \"\";\nlet binaryKey = \"\";\nlet createdFromBase64 = false;\n// 1. Check $binary first\nconst binKeys = Object.keys($binary || {});\nif (binKeys.length > 0) {\n  binaryKey = binKeys[0];\n  const bin = $binary[binaryKey];\n  if (bin) {\n    // Method signature: getBinaryDataBuffer(itemIndex, propertyName|binaryData)\n    try { buf = await this.helpers.getBinaryDataBuffer(0, bin); } catch(e) {}\n    if (!buf) { try { buf = await this.helpers.getBinaryDataBuffer(0, binaryKey); } catch(e) {} }\n    if (!buf && bin.data) {\n      if (Buffer.isBuffer(bin.data)) buf = bin.data;\n      else if (typeof bin.data === \"string\") buf = Buffer.from(bin.data, \"base64\");\n    }\n    fileName = bin.fileName || \"\";\n    mimeType = bin.mimeType || \"\";\n  }\n}\n// 2. Check item.binary fallback\nif (!buf && item && item.binary) {\n  const ibk = Object.keys(item.binary);\n  if (ibk.length > 0) {\n    if (!binaryKey) binaryKey = ibk[0];\n    const ibKey = ibk[0];\n    const ib = item.binary[ibKey];\n    if (ib) {\n      try { buf = await this.helpers.getBinaryDataBuffer(0, ib); } catch(e) {}\n      if (!buf) { try { buf = await this.helpers.getBinaryDataBuffer(0, ibKey); } catch(e) {} }\n      if (!buf && ib.data) {\n        buf = Buffer.isBuffer(ib.data) ? ib.data : Buffer.from(ib.data, \"base64\");\n      }\n      fileName = fileName || ib.fileName || \"\";\n      mimeType = mimeType || ib.mimeType || \"\";\n    }\n  }\n}\n// 3. Check JSON body for base64-encoded file (from Enviar para Agente Comprovante Code node)\nconst body = item.json.body || item.json || {};\nif (!buf && body.file_base64) {\n  try {\n    buf = Buffer.from(body.file_base64, \"base64\");\n    fileName = fileName || body.file_name || body.fileName || \"\";\n    mimeType = mimeType || body.file_type || body.fileType || \"application/octet-stream\";\n    binaryKey = binaryKey || \"data\";\n    createdFromBase64 = true;\n  } catch(e) {}\n}\n// Fallback name from JSON\nfileName = fileName || body.fileName || body.file_name || body._file_name || \"\";\nmimeType = mimeType || body.fileType || body.file_type || body._file_type || \"\";\n// Validation\nconst ext = fileName ? fileName.toLowerCase().split(\".\").pop() : \"\";\nconst validExts = [\"pdf\", \"jpg\", \"jpeg\", \"png\"];\nconst erros = [];\nif (!buf) erros.push(\"arquivo_binario_ausente\");\nif (buf && buf.length > TAMANHO_MAXIMO) erros.push(\"arquivo_excede_tamanho_maximo_20MB\");\nif (fileName && !validExts.includes(ext)) erros.push(\"Extensao_invalida: \" + ext);\nlet hash = \"\";\nlet fileSize = 0;\nif (buf) {\n  fileSize = buf.length;\n  var s = 0;\n  var arr = new Uint8Array(buf.buffer || buf);\n  for (var i = 0; i < arr.length; i++) { s = (s * 31 + arr[i]) >>> 0; }\n  hash = s.toString(16).padStart(8, \"0\");\n}\nconst caminho_completo = buf ? \"/home/node/.n8n-files/comprovantes/entrada/\" + Date.now() + \"_\" + (fileName || \"arquivo\") : \"\";\nconst temBinario = binKeys.length > 0 || (item && item.binary && Object.keys(item.binary).length > 0) || createdFromBase64;\nconst outputBinary = createdFromBase64 ? { data: { data: buf.toString(\"base64\"), mimeType: mimeType, fileName: fileName } } : (item.binary || undefined);\nif (!binaryKey && temBinario) binaryKey = \"data\";\nreturn [{ json: { valido: erros.length === 0, erros: erros, arquivo_nome: fileName, arquivo_tipo: mimeType, fileSize: fileSize, hash_sha256: hash, tem_binario: temBinario, binario_key: binaryKey, caminho_completo: caminho_completo }, binary: outputBinary }];"
       }
     },
     {
@@ -30,14 +42,19 @@
       "name": "Valido?",
       "typeVersion": 1,
       "type": "n8n-nodes-base.if",
-      "position": [440, 300],
+      "position": [
+        440,
+        300
+      ],
       "parameters": {
         "conditions": {
-          "string": [{
-            "value1": "={{ $json.valido }}",
-            "operation": "equal",
-            "value2": "={{ true }}"
-          }]
+          "string": [
+            {
+              "value1": "={{ $json.valido }}",
+              "operation": "equal",
+              "value2": "={{ true }}"
+            }
+          ]
         }
       }
     },
@@ -46,14 +63,37 @@
       "name": "RESPOSTA ERRO",
       "typeVersion": 3.4,
       "type": "n8n-nodes-base.set",
-      "position": [660, 500],
+      "position": [
+        660,
+        500
+      ],
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "a1", "name": "status", "value": "erro", "type": "string" },
-            { "id": "a2", "name": "erro", "value": "={{ $json.erros[0] || \"Erro desconhecido\" }}", "type": "string" },
-            { "id": "a3", "name": "arquivo", "value": "={{ $json.arquivo_nome }}", "type": "string" },
-            { "id": "a4", "name": "data", "value": "={{ new Date().toISOString() }}", "type": "string" }
+            {
+              "id": "e152ca674d614d578e3b6d1fbadb33b0",
+              "name": "status",
+              "value": "erro",
+              "type": "string"
+            },
+            {
+              "id": "f1a3cc1b6d564ab4a5a39cf7b317ce3d",
+              "name": "erro",
+              "value": "={{ $json.erros[0] || \"Erro desconhecido\" }}",
+              "type": "string"
+            },
+            {
+              "id": "26a1b0b2128b4a309eeab554cc3b80fa",
+              "name": "arquivo",
+              "value": "={{ $json.arquivo_nome }}",
+              "type": "string"
+            },
+            {
+              "id": "b646b7ab9f28478ca9270076ab278af6",
+              "name": "data",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
           ]
         },
         "options": {}
@@ -64,14 +104,19 @@
       "name": "TEM BINARIO?",
       "typeVersion": 1,
       "type": "n8n-nodes-base.if",
-      "position": [660, 300],
+      "position": [
+        660,
+        300
+      ],
       "parameters": {
         "conditions": {
-          "boolean": [{
-            "value1": "={{ $json.tem_binario }}",
-            "operation": "equal",
-            "value2": true
-          }]
+          "boolean": [
+            {
+              "value1": "={{ $json.tem_binario }}",
+              "operation": "equal",
+              "value2": true
+            }
+          ]
         }
       }
     },
@@ -80,7 +125,10 @@
       "name": "Write Binary File",
       "typeVersion": 1,
       "type": "n8n-nodes-base.writeBinaryFile",
-      "position": [860, 200],
+      "position": [
+        860,
+        200
+      ],
       "parameters": {
         "dataPropertyName": "={{ $json.binario_key || \"file\" }}",
         "fileName": "={{ $json.caminho_completo }}",
@@ -88,81 +136,27 @@
       }
     },
     {
-      "id": "032218348190428382fe32b02e32323d",
-      "name": "PREPARAR OCR",
+      "id": "689763a507134e1aa68fb8c20758cf70",
+      "name": "EXECUTAR OCR",
       "typeVersion": 1,
       "type": "n8n-nodes-base.code",
-      "position": [1060, 200],
+      "position": [
+        1060,
+        200
+      ],
       "parameters": {
-        "jsCode": "const item = $input.first();\nif (!item) return [{ json: { ocr_status: \"erro\", ocr_erro: \"sem_item\" } }];\nconst binKey = item.json.binario_key || \"data\";\nconst bin = $binary && $binary[binKey];\nlet buf = null;\nif (bin) { try { buf = await this.helpers.getBinaryDataBuffer(0, bin); } catch(e) {} }\nif (!buf && item.binary) {\n  const ibk = Object.keys(item.binary);\n  if (ibk.length > 0) {\n    const ib = item.binary[ibk[0]];\n    try { buf = await this.helpers.getBinaryDataBuffer(0, ib); } catch(e) {}\n  }\n}\nif (!buf) return [{ json: { ...item.json, ocr_status: \"erro\", ocr_erro: \"sem_dados_binario\" } }];\nconst mime = item.json.arquivo_tipo || \"application/octet-stream\";\nreturn [{ json: { ...item.json, ocr_base64: \"data:\" + mime + \";base64,\" + buf.toString(\"base64\") } }];"
+        "jsCode": "const item = items[0];\nif (!item) return [{ json: { status: \"erro\", erro: \"sem_item\" } }];\nconst json = item.json || item;\nlet buf = null;\nconst binKey = json.binario_key || \"data\";\nconst bin = $binary && $binary[binKey];\nif (bin) {\n  try { buf = await this.helpers.getBinaryDataBuffer(0, binKey); } catch(e) {}\n}\nif (!buf && item.binary) {\n  const ibk = Object.keys(item.binary);\n  if (ibk.length > 0) {\n    try { buf = await this.helpers.getBinaryDataBuffer(0, ibk[0]); } catch(e) {}\n  }\n}\nif (!buf) {\n  return [{ json: { ...json, ocr_status: \"erro\", ocr_erro: \"sem_dados_binario\" } }];\n}\nconst mime = (json.arquivo_tipo || \"application/octet-stream\").toLowerCase();\nconst arquivoNome = json.arquivo_nome || \"arquivo\";\nconst isPdf = mime.indexOf(\"pdf\") !== -1 || arquivoNome.toLowerCase().indexOf(\".pdf\") !== -1;\nconst dataUri = \"data:\" + mime + \";base64,\" + buf.toString(\"base64\");\nlet ocrStatus = \"erro\";\nlet ocrTexto = \"\";\nlet ocrEngine = \"nenhum\";\nlet ocrErro = \"\";\ntry {\n  const body = isPdf ? { base64Pdf: dataUri } : { base64Image: dataUri };\n  const resp = await this.helpers.httpRequest({\n    method: \"POST\",\n    url: isPdf ? \"http://ocr-service:3002/pdf-text\" : \"http://ocr-service:3002/ocr\",\n    headers: { \"Content-Type\": \"application/json\" },\n    body: body,\n    timeout: 30000\n  });\n  if (resp.text) { ocrStatus = \"ok\"; ocrTexto = resp.text; ocrEngine = isPdf ? \"pdf-extractor\" : \"tesseract\"; }\n  else { ocrErro = resp.error || \"sem_resposta\"; }\n} catch (e) { ocrErro = \"erro_conexao: \" + (e.message || String(e)).substring(0, 80); }\nconst txtFileName = arquivoNome.replace(/\\.[^.]+$/, \"\") + \".txt\";\nconst txtContent = \"=== OCR RESULT ===\\nEngine: \" + ocrEngine + \"\\nStatus: \" + ocrStatus + \"\\nTimestamp: \" + new Date().toISOString() + \"\\n\\n\" + ocrTexto;\nreturn [{\n  json: {\n    ...json,\n    ocr_status: ocrStatus, ocr_texto: ocrTexto, ocr_engine: ocrEngine, ocr_erro: ocrErro,\n    ocr_timestamp: new Date().toISOString(),\n    ocr_path_txt: \"/home/node/.n8n-files/comprovantes/processados/\" + txtFileName,\n    ocr_txt_nome: txtFileName\n  },\n  binary: { \"ocr_resultado\": { data: Buffer.from(txtContent, \"utf-8\").toString(\"base64\"), mimeType: \"text/plain\", fileName: txtFileName } }\n}];"
       }
     },
     {
-      "id": "6e4810dea03c4a7baddd8361d3901904",
-      "name": "OCR.space",
-      "typeVersion": 4.1,
-      "type": "n8n-nodes-base.httpRequest",
-      "position": [1260, 200],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.ocr.space/v2/parse/image",
-        "authentication": "none",
-        "sendBody": true,
-        "bodyContentType": "json",
-        "jsonBody": "{\"apikey\":\"\",\"base64Image\":\"={{ $json.ocr_base64 }}\",\"language\":\"por\",\"isOverlayRequired\":false,\"OCREngine\":2}",
-        "options": { "timeout": 30000, "continueOnFail": true },
-        "response": { "response": { "output": "field", "fieldName": "ocr_resposta" } }
-      }
-    },
-    {
-      "id": "827e91897397444a86a4e616fbf0406e",
-      "name": "OCR Sucesso?",
-      "typeVersion": 1,
-      "type": "n8n-nodes-base.if",
-      "position": [1460, 200],
-      "parameters": {
-        "conditions": {
-          "string": [{
-            "value1": "={{ $json.ocr_resposta.OCRExitCode }}",
-            "operation": "equal",
-            "value2": "={{ 1 }}"
-          }]
-        }
-      }
-    },
-    {
-      "id": "6958c70f586f4cfe8bd5b5489c0bcf55",
-      "name": "Tesseract OCR",
-      "typeVersion": 4.1,
-      "type": "n8n-nodes-base.httpRequest",
-      "position": [1660, 300],
-      "parameters": {
-        "method": "POST",
-        "url": "http://ocr-service:3002/ocr",
-        "authentication": "none",
-        "sendBody": true,
-        "bodyContentType": "json",
-        "jsonBody": "{\"base64Image\":\"={{ $json.ocr_base64 }}\"}",
-        "options": { "timeout": 30000, "continueOnFail": true },
-        "response": { "response": { "output": "field", "fieldName": "ocr_resposta" } }
-      }
-    },
-    {
-      "id": "2f31ceac0b394e619960668f09a1eed6",
-      "name": "PROCESSAR RESULTADO",
-      "typeVersion": 1,
-      "type": "n8n-nodes-base.code",
-      "position": [1860, 200],
-      "parameters": {
-        "jsCode": "const item = $input.first();\nif (!item) return [{ json: { ocr_status: \"erro\", ocr_erro: \"sem_item\" } }];\nconst resp = item.json.ocr_resposta || {};\nlet ocrTexto = \"\";\nlet ocrEngine = \"nenhum\";\nlet ocrStatus = \"erro\";\nlet ocrErro = \"\";\nif (resp.ParsedResults) {\n  ocrEngine = \"ocr.space\";\n  if (resp.OCRExitCode === 1 && resp.ParsedResults.length > 0) {\n    var text = (resp.ParsedResults[0].ParsedText || \"\").trim();\n    if (text) { ocrTexto = text; ocrStatus = \"ok\"; }\n    else { ocrErro = resp.ParsedResults[0].ErrorMessage || \"sem_texto\"; }\n  } else {\n    ocrErro = \"OCR.space_exit_code_\" + (resp.OCRExitCode || \"?\");\n  }\n} else if (resp.engine === \"tesseract\" || resp.text !== undefined) {\n  ocrEngine = \"tesseract\";\n  if (resp.text) { ocrTexto = resp.text; ocrStatus = \"ok\"; }\n  else { ocrErro = resp.error || \"Tesseract_sem_resposta\"; }\n} else if (resp.error) {\n  ocrErro = resp.error;\n} else {\n  ocrErro = \"formato_resposta_desconhecido\";\n}\nconst arquivoNome = item.json.arquivo_nome || \"arquivo\";\nconst txtFileName = arquivoNome.replace(/\\.[^.]+$/, \"\") + \".txt\";\nconst txtContent = \"=== OCR RESULT ===\\nEngine: \" + ocrEngine + \"\\nStatus: \" + ocrStatus + \"\\nTimestamp: \" + new Date().toISOString() + \"\\n\\n\" + ocrTexto;\nconst txtB64 = Buffer.from(txtContent, \"utf-8\").toString(\"base64\");\nconst ocrPathTxt = \"/home/node/.n8n-files/comprovantes/processados/\" + txtFileName;\nreturn [{\n  json: {\n    arquivo_original: item.json.arquivo_nome || \"\",\n    arquivo_nome: item.json.arquivo_nome || \"\",\n    arquivo_tipo: item.json.arquivo_tipo || \"\",\n    caminho_completo: item.json.caminho_completo || \"\",\n    fileName: item.json.fileName || \"\",\n    binario_key: item.json.binario_key || \"\",\n    fileSize: item.json.fileSize || 0,\n    hash_sha256: item.json.hash_sha256 || \"\",\n    ocr_status: ocrStatus,\n    ocr_texto: ocrTexto,\n    ocr_engine: ocrEngine,\n    ocr_erro: ocrErro,\n    ocr_timestamp: new Date().toISOString(),\n    ocr_path_txt: ocrPathTxt,\n    ocr_txt_conteudo: txtContent\n  },\n  binary: {\n    ocr_resultado: {\n      data: txtB64,\n      mimeType: \"text/plain\",\n      fileName: txtFileName\n    }\n  }\n}];"
-      }
-    },
-    {
-      "id": "bf51d416c67442b5a3a748935d1306e8",
+      "id": "2cac370bb3d440fe953dd5c4da6e284f",
       "name": "SALVAR OCR .TXT",
       "typeVersion": 1,
       "type": "n8n-nodes-base.writeBinaryFile",
-      "position": [2060, 200],
+      "position": [
+        1260,
+        200
+      ],
       "parameters": {
         "dataPropertyName": "ocr_resultado",
         "fileName": "={{ $json.ocr_path_txt }}",
@@ -170,23 +164,71 @@
       }
     },
     {
-      "id": "a82f3116a6ec467dbf37b9680c754a22",
+      "id": "7cc1bb0e3c284ce1b7d22383dbae64d3",
       "name": "Set Metadados",
       "typeVersion": 3.4,
       "type": "n8n-nodes-base.set",
-      "position": [2260, 200],
+      "position": [
+        1460,
+        200
+      ],
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "1", "name": "arquivo_original", "value": "={{ $json.arquivo_original || \"\" }}", "type": "string" },
-            { "id": "2", "name": "arquivo_salvo", "value": "={{ $json.fileName || $json.caminho_completo || \"\" }}", "type": "string" },
-            { "id": "3", "name": "timestamp", "value": "={{ $now.toISOString() }}", "type": "string" },
-            { "id": "4", "name": "ocr_status", "value": "={{ $json.ocr_status || \"pendente\" }}", "type": "string" },
-            { "id": "5", "name": "ocr_engine", "value": "={{ $json.ocr_engine || \"\" }}", "type": "string" },
-            { "id": "6", "name": "ocr_texto", "value": "={{ $json.ocr_texto || \"\" }}", "type": "string" },
-            { "id": "7", "name": "ocr_timestamp", "value": "={{ $json.ocr_timestamp || \"\" }}", "type": "string" },
-            { "id": "8", "name": "ocr_path_txt", "value": "={{ $json.ocr_path_txt || \"\" }}", "type": "string" },
-            { "id": "9", "name": "ocr_erro", "value": "={{ $json.ocr_erro || \"\" }}", "type": "string" }
+            {
+              "id": "1",
+              "name": "arquivo_original",
+              "value": "={{ $json.arquivo_nome || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "arquivo_salvo",
+              "value": "={{ $json.ocr_path_txt || $json.caminho_completo || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "timestamp",
+              "value": "={{ $now.toISOString() }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "ocr_status",
+              "value": "={{ $json.ocr_status || \"pendente\" }}",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "ocr_engine",
+              "value": "={{ $json.ocr_engine || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "6",
+              "name": "ocr_texto",
+              "value": "={{ $json.ocr_texto || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "7",
+              "name": "ocr_timestamp",
+              "value": "={{ $json.ocr_timestamp || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "8",
+              "name": "ocr_path_txt",
+              "value": "={{ $json.ocr_path_txt || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "9",
+              "name": "ocr_erro",
+              "value": "={{ $json.ocr_erro || \"\" }}",
+              "type": "string"
+            }
           ]
         },
         "options": {},
@@ -194,130 +236,199 @@
       }
     },
     {
-      "id": "MONTAR_PROMPT_001",
-      "name": "MONTAR PROMPT",
-      "typeVersion": 1,
-      "type": "n8n-nodes-base.code",
-      "position": [2460, 200],
-      "parameters": {
-        "jsCode": "const item = $input.first();\nif (!item) return [{ json: { ai_status: \"erro\", ai_texto: \"\" } }];\nconst ocrTexto = item.json.ocr_texto || \"\";\nconst nomeArquivo = item.json.arquivo_original || \"documento\";\nconst ocrStatus = item.json.ocr_status || \"erro\";\nconst ocrEngine = item.json.ocr_engine || \"desconhecido\";\nconst confianca = ocrStatus === \"ok\" ? 0.85 : 0.3;\nconst textoLimpo = ocrTexto.substring(0, 10000);\nconst promptSistema = `Você é um assistente especializado em análise de documentos financeiros.\n\n## DOCUMENTO RECEBIDO\n- Arquivo: ${nomeArquivo}\n- Engine OCR: ${ocrEngine}\n- Confiança do OCR: ${Math.round(confianca * 100)}%\n\n## TEXTO EXTRAÍDO DO DOCUMENTO\n${textoLimpo}\n\n## SUA TAREFA\n1. Analise o texto extraído e identifique o tipo de documento (comprovante PIX/TED/DOC, boleto, contrato, nota fiscal, recibo, planilha, ou outro).\n2. Extraia os campos relevantes: valores, datas, nomes, CPF/CNPJ, bancos, etc.\n3. Apresente um resumo claro e objetivo do que foi encontrado.\n4. Se a confiança do OCR for baixa (< 70%), informe e solicite confirmação manual.\n5. Se o texto não contiver dados legíveis de um documento válido, informe educadamente.\n6. NUNCA responda sobre agendamento de consultas ou outros assuntos não relacionados ao documento.`;\n\nreturn [{\n  json: {\n    ...item.json,\n    ai_prompt: promptSistema,\n    ai_texto_ocr: textoLimpo\n  }\n}];"
-      }
-    },
-    {
-      "id": "CHAMAR_GEMINI_001",
-      "name": "CHAMAR GEMINI",
-      "typeVersion": 4.1,
-      "type": "n8n-nodes-base.httpRequest",
-      "position": [2660, 200],
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.GEMINI_API_URL || \"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent\" }}?key={{ $env.GEMINI_API_KEY }}",
-        "authentication": "none",
-        "sendBody": true,
-        "bodyContentType": "json",
-        "jsonBody": "{\"system_instruction\":{\"parts\":[{\"text\":\"={{ $json.ai_prompt }}\"}]},\"contents\":[{\"parts\":[{\"text\":\"={{ $json.ai_texto_ocr }}\"}]}],\"generationConfig\":{\"temperature\":0.2,\"maxOutputTokens\":1024}}",
-        "options": { "timeout": 30000, "continueOnFail": true },
-        "response": { "response": { "output": "field", "fieldName": "gemini_resposta" } }
-      }
-    },
-    {
-      "id": "EXTRAIR_RESPOSTA_001",
-      "name": "EXTRAIR RESPOSTA",
-      "typeVersion": 1,
-      "type": "n8n-nodes-base.code",
-      "position": [2860, 200],
-      "parameters": {
-        "jsCode": "const item = $input.first();\nif (!item) return [{ json: { status: \"erro\", text: \"\" } }];\nconst geminiResp = item.json.gemini_resposta || {};\nlet aiText = \"\";\nlet aiCategory = \"desconhecido\";\nlet aiConfidence = item.json.ocr_status === \"ok\" ? 0.85 : 0.3;\nlet needsReview = false;\ntry {\n  const candidate = geminiResp.candidates && geminiResp.candidates[0];\n  if (candidate && candidate.content && candidate.content.parts) {\n    aiText = candidate.content.parts.map(p => p.text || \"\").join(\"\\n\");\n  }\n} catch(e) {\n  aiText = \"\";\n}\nif (!aiText) {\n  aiText = \"Documento recebido com sucesso. O texto extraído será analisado em breve.\";\n  needsReview = true;\n}\n// Simple category detection from OCR text\nconst ocrText = (item.json.ocr_texto || \"\").toLowerCase();\nif (ocrText.includes(\"pix\") || ocrText.includes(\"endtoend\")) aiCategory = \"comprovante_pix\";\nelse if (ocrText.includes(\"ted\") || (ocrText.includes(\"transferencia\") && ocrText.includes(\"eletronica\"))) aiCategory = \"comprovante_ted\";\nelse if (ocrText.includes(\"doc\")) aiCategory = \"comprovante_doc\";\nelse if (ocrText.includes(\"boleto\") || ocrText.includes(\"codigo de barras\") || ocrText.includes(\"linha digitavel\")) aiCategory = \"boleto\";\nelse if (ocrText.includes(\"nota fiscal\") || ocrText.includes(\"nfe\") || ocrText.includes(\"nf-e\")) aiCategory = \"nota_fiscal\";\nelse if (ocrText.includes(\"contrato\")) aiCategory = \"contrato\";\nelse if (ocrText.includes(\"recibo\")) aiCategory = \"recibo\";\n\nreturn [{\n  json: {\n    ...item.json,\n    text: aiText,\n    category: aiCategory,\n    confidence: aiConfidence,\n    needsHumanReview: needsReview || aiConfidence < 0.7\n  }\n}];"
-      }
-    },
-    {
-      "id": "2d6ccb8a73e74b5585d296d00a28b94a",
+      "id": "1a62ef51a7db40a68a4c32b4f3c7a923",
       "name": "RESPOSTA SUCESSO",
       "typeVersion": 3.4,
       "type": "n8n-nodes-base.set",
-      "position": [3060, 200],
+      "position": [
+        1660,
+        200
+      ],
       "parameters": {
         "assignments": {
           "assignments": [
-            { "id": "1", "name": "status", "value": "success", "type": "string" },
-            { "id": "2", "name": "arquivo_original", "value": "={{ $json.arquivo_original || \"\" }}", "type": "string" },
-            { "id": "3", "name": "arquivo_salvo", "value": "={{ $json.ocr_path_txt || $json.caminho_completo || \"\" }}", "type": "string" },
-            { "id": "4", "name": "timestamp", "value": "={{ Date.now() }}", "type": "number" },
-            { "id": "5", "name": "text", "value": "={{ $json.text || \"\" }}", "type": "string" },
-            { "id": "6", "name": "category", "value": "={{ $json.category || \"\" }}", "type": "string" },
-            { "id": "7", "name": "confidence", "value": "={{ $json.confidence || 0 }}", "type": "number" },
-            { "id": "8", "name": "ocr_status", "value": "={{ $json.ocr_status || \"\" }}", "type": "string" },
-            { "id": "9", "name": "needsHumanReview", "value": "={{ $json.needsHumanReview || false }}", "type": "boolean" }
-          ],
-          "options": { "includeOtherFields": true }
-        }
+            {
+              "id": "1",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "arquivo_original",
+              "value": "={{ $json.arquivo_nome || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "arquivo_salvo",
+              "value": "={{ $json.ocr_path_txt || $json.caminho_completo || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "timestamp",
+              "value": "={{ Date.now() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "stripBinary": true
+        },
+        "includeOtherFields": true
       }
     }
   ],
   "connections": {
     "Webhook Comprovante": {
-      "main": [[{ "node": "VALIDAR ARQUIVO", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "VALIDAR ARQUIVO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "VALIDAR ARQUIVO": {
-      "main": [[{ "node": "Valido?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Valido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Valido?": {
       "main": [
-        [{ "node": "TEM BINARIO?", "type": "main", "index": 0 }],
-        [{ "node": "RESPOSTA ERRO", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "TEM BINARIO?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "RESPOSTA ERRO",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "TEM BINARIO?": {
       "main": [
-        [{ "node": "Write Binary File", "type": "main", "index": 0 }],
-        [{ "node": "Set Metadados", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Write Binary File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Metadados",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Write Binary File": {
-      "main": [[{ "node": "PREPARAR OCR", "type": "main", "index": 0 }]]
-    },
-    "PREPARAR OCR": {
-      "main": [[{ "node": "OCR.space", "type": "main", "index": 0 }]]
-    },
-    "OCR.space": {
-      "main": [[{ "node": "OCR Sucesso?", "type": "main", "index": 0 }]]
-    },
-    "OCR Sucesso?": {
       "main": [
-        [{ "node": "PROCESSAR RESULTADO", "type": "main", "index": 0 }],
-        [{ "node": "Tesseract OCR", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "EXECUTAR OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Tesseract OCR": {
-      "main": [[{ "node": "PROCESSAR RESULTADO", "type": "main", "index": 0 }]]
-    },
-    "PROCESSAR RESULTADO": {
-      "main": [[{ "node": "SALVAR OCR .TXT", "type": "main", "index": 0 }]]
+    "EXECUTAR OCR": {
+      "main": [
+        [
+          {
+            "node": "SALVAR OCR .TXT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "SALVAR OCR .TXT": {
-      "main": [[{ "node": "Set Metadados", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Set Metadados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Set Metadados": {
-      "main": [[{ "node": "MONTAR PROMPT", "type": "main", "index": 0 }]]
-    },
-    "MONTAR PROMPT": {
-      "main": [[{ "node": "CHAMAR GEMINI", "type": "main", "index": 0 }]]
-    },
-    "CHAMAR GEMINI": {
-      "main": [[{ "node": "EXTRAIR RESPOSTA", "type": "main", "index": 0 }]]
-    },
-    "EXTRAIR RESPOSTA": {
-      "main": [[{ "node": "RESPOSTA SUCESSO", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "RESPOSTA SUCESSO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "RESPOSTA SUCESSO": {
-      "main": [[]]
+      "main": [
+        []
+      ]
     },
     "RESPOSTA ERRO": {
-      "main": [[]]
+      "main": [
+        []
+      ]
     }
   },
-  "settings": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
   "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "c23a89f9-b23c-4d1d-9843-95c74622c458",
+  "activeVersionId": "c23a89f9-b23c-4d1d-9843-95c74622c458",
+  "versionCounter": 41,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
   "tags": [],
-  "versionId": "v2_ai_integration"
+  "shared": [
+    {
+      "updatedAt": "2026-07-22T12:19:53.000Z",
+      "createdAt": "2026-07-22T12:19:53.000Z",
+      "role": "workflow:owner",
+      "workflowId": "WFCRM001comp01",
+      "projectId": "Pj0oqUZq7EOFtBZt",
+      "project": {
+        "updatedAt": "2026-07-17T18:18:43.663Z",
+        "createdAt": "2026-07-17T17:55:52.891Z",
+        "id": "Pj0oqUZq7EOFtBZt",
+        "name": "Kevin Lima <kevin.limasl131@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "3e7330e1-af1a-4585-9b6f-046e29962d25"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
 }
