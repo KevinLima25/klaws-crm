@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Plus, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/page-header"
@@ -12,21 +12,51 @@ import { TaskFilters } from "./task-filters"
 import { TaskRolePreview } from "./task-role-preview"
 import type { Task, TaskFilters as TaskFiltersType, TaskRole, TaskStatus } from "./types"
 
-const currentUserName = "Ana Costa"
-const currentUserTeam = "alpha"
+type CurrentUserPreview = {
+  name: string
+  cargo: string
+  teamId: string
+}
+
+function roleFromCargo(cargo: string): TaskRole {
+  const upper = cargo.toUpperCase()
+  if (upper.includes("ADMIN") || upper.includes("GERENTE") || upper.includes("FINANCEIRO") || upper.includes("ASSISTENTE")) return "admin_financeiro"
+  if (upper.includes("LIDER") || upper.includes("LÍDER") || upper.includes("COORDENADOR") || upper.includes("SUPERVISOR")) return "lider"
+  return "usuario"
+}
 
 export function TaskBoard() {
   const [role, setRole] = useState<TaskRole>("usuario")
+  const [currentUser, setCurrentUser] = useState<CurrentUserPreview>({ name: "Ana Costa", cargo: "", teamId: "alpha" })
   const [tasks, setTasks] = useState<Task[]>(mockTasks)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [filters, setFilters] = useState<TaskFiltersType>({ query: "", status: "todos", type: "todos" })
 
+  useEffect(() => {
+    let cancelled = false
+    fetch("/api/me")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data: { name?: string; cargo?: string } | null) => {
+        if (cancelled || !data) return
+        const nextRole = roleFromCargo(data.cargo ?? "")
+        setCurrentUser({ name: data.name || "Ana Costa", cargo: data.cargo ?? "", teamId: "alpha" })
+        setRole(nextRole)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  const visibleColumns = useMemo(() => {
+    if (role === "usuario") return taskColumns.filter((column) => column.id !== "chamados")
+    return taskColumns
+  }, [role])
+
   const visibleTasks = useMemo(() => {
     const query = filters.query.trim().toLowerCase()
     return tasks.filter((task) => {
-      if (role === "usuario" && task.createdBy !== currentUserName) return false
-      if (role === "lider" && task.teamId !== currentUserTeam) return false
+      if (role === "usuario" && task.createdBy !== currentUser.name) return false
+      if (role === "lider" && task.teamId !== currentUser.teamId) return false
       if (filters.status !== "todos" && task.status !== filters.status) return false
       if (filters.type !== "todos" && task.type !== filters.type) return false
       if (!query) return true
@@ -34,7 +64,7 @@ export function TaskBoard() {
         .filter(Boolean)
         .some((value) => value?.toLowerCase().includes(query))
     })
-  }, [filters, role, tasks])
+  }, [currentUser.name, currentUser.teamId, filters, role, tasks])
 
   const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null
   const canCreateTask = role === "usuario" || role === "lider" || role === "admin_financeiro"
@@ -78,19 +108,20 @@ export function TaskBoard() {
       />
 
       <div className="space-y-4">
-        <TaskRolePreview role={role} onRoleChange={setRole} />
+        <TaskRolePreview role={role} currentUser={currentUser} onRoleChange={setRole} />
         <TaskFilters filters={filters} onChange={setFilters} onRefresh={handleRefreshMocks} />
       </div>
 
-      <div className="mt-5 overflow-x-auto pb-3">
-        <div className="flex min-w-max gap-4">
-          {taskColumns.map((column) => {
-            const blocked = role === "usuario" && column.id === "chamados"
+      <div className="mt-5 max-w-full overflow-x-auto pb-3">
+        <div
+          className="grid h-[calc(100dvh-330px)] min-h-[390px] max-h-[720px] min-w-max gap-4 lg:min-w-0"
+          style={{ gridTemplateColumns: `repeat(${visibleColumns.length}, minmax(280px, 1fr))` }}
+        >
+          {visibleColumns.map((column) => {
             return (
               <TaskColumn
                 key={column.id}
                 column={column}
-                blocked={blocked}
                 tasks={visibleTasks.filter((task) => task.column === column.id)}
                 onOpenTask={(task) => setSelectedTaskId(task.id)}
               />

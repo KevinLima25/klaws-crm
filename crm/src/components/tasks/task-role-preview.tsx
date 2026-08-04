@@ -4,10 +4,14 @@ import type { TaskRole } from "./types"
 
 type Props = {
   role: TaskRole
+  currentUser: {
+    name: string
+    cargo: string
+  }
   onRoleChange: (role: TaskRole) => void
 }
 
-export function TaskRolePreview({ role, onRoleChange }: Props) {
+export function TaskRolePreview({ role, currentUser, onRoleChange }: Props) {
   return (
     <div className="rounded-2xl border border-amber-400/20 bg-amber-500/10 p-3 text-amber-100">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -16,6 +20,10 @@ export function TaskRolePreview({ role, onRoleChange }: Props) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">Modo visual de perfil</p>
             <p className="mt-1 text-sm text-amber-50">{taskRoleDescriptions[role]}</p>
+            <p className="mt-2 text-xs text-amber-200/80">
+              Usuário ativo: <span className="font-semibold text-amber-50">{currentUser.name}</span>
+              {currentUser.cargo ? ` · Cargo: ${currentUser.cargo}` : " · Cargo não informado"}
+            </p>
           </div>
         </div>
         {/* MOCK DE DEMONSTRAÇÃO — não representa autorização ou RLS real. */}
