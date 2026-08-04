@@ -1,13 +1,16 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import { AlertTriangle, Clock3, FileText, Paperclip, UserRound } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TaskStatusBadge } from "./task-status-badge"
 import type { Task } from "./types"
 
-const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "-"
+const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(value)) : "-"
 
-function getTimeLeft(dueAt?: string) {
-  if (!dueAt) return null
-  const diff = new Date(dueAt).getTime() - Date.now()
+function getTimeLeft(dueAt: string | undefined, nowMs: number | null) {
+  if (!dueAt || nowMs === null) return null
+  const diff = new Date(dueAt).getTime() - nowMs
   const hours = Math.ceil(Math.abs(diff) / (1000 * 60 * 60))
   if (diff < 0) return { label: `${hours}h vencido`, tone: "danger" as const }
   if (hours <= 8) return { label: `${hours}h restantes`, tone: "warning" as const }
@@ -20,7 +23,13 @@ type Props = {
 }
 
 export function TaskCard({ task, onOpen }: Props) {
-  const timeLeft = getTimeLeft(task.dueAt)
+  const [nowMs, setNowMs] = useState<number | null>(null)
+  const timeLeft = getTimeLeft(task.dueAt, nowMs)
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setNowMs(Date.now()), 0)
+    return () => window.clearTimeout(timeoutId)
+  }, [])
 
   return (
     <button
@@ -43,6 +52,11 @@ export function TaskCard({ task, onOpen }: Props) {
 
       <div className="mt-3 flex flex-wrap gap-2">
         <TaskStatusBadge status={task.status} />
+        {task.type === "cancelamento" && !timeLeft && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-slate-600 bg-slate-800/70 px-2.5 py-0.5 text-xs font-semibold text-slate-300">
+            <Clock3 className="h-3 w-3" /> Calculando prazo
+          </span>
+        )}
         {task.type === "cancelamento" && timeLeft && (
           <span className={cn(
             "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",

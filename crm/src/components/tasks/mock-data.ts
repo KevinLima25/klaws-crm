@@ -1,7 +1,7 @@
 import { ArchiveX, CheckCircle2, ClipboardList, Megaphone } from "lucide-react"
 import type { Task, TaskColumnDefinition, TaskRole } from "./types"
 
-const now = new Date()
+const now = new Date("2026-08-04T12:00:00.000-03:00")
 const iso = (offsetHours: number) => new Date(now.getTime() + offsetHours * 60 * 60 * 1000).toISOString()
 
 export const taskRoleLabels: Record<TaskRole, string> = {

@@ -8,7 +8,7 @@ const toneStyles: Record<TaskTimelineItem["tone"], string> = {
   danger: "bg-rose-400",
 }
 
-const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value))
+const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value))
 
 export function TaskTimeline({ items }: { items: TaskTimelineItem[] }) {
   return (

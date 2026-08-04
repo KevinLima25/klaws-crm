@@ -10,7 +10,7 @@ import { TaskStatusBadge } from "./task-status-badge"
 import { TaskTimeline } from "./task-timeline"
 import type { Task, TaskRole, TaskStatus } from "./types"
 
-const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)) : "Não informado"
+const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value)) : "Não informado"
 
 type Props = {
   task: Task | null

@@ -1,7 +1,7 @@
 import { Bot, RefreshCcw } from "lucide-react"
 import type { TaskAutomation } from "./types"
 
-const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)) : "Não registrada"
+const formatDate = (value?: string) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value)) : "Não registrada"
 
 export function TaskAutomation({ automation }: { automation: TaskAutomation }) {
   return (

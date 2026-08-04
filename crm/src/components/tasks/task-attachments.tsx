@@ -42,7 +42,7 @@ export function TaskAttachments({ attachments }: { attachments: TaskAttachment[]
           <div key={attachment.id} className="flex flex-col gap-3 rounded-xl bg-[#171928] p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-white">{attachment.name}</p>
-              <p className="text-xs text-slate-500">{attachment.type} · {attachment.size} · {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(new Date(attachment.uploadedAt))}</p>
+              <p className="text-xs text-slate-500">{attachment.type} · {attachment.size} · {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(attachment.uploadedAt))}</p>
               {!attachment.retained && <p className="mt-1 text-xs text-amber-200">Anexo removido conforme política de retenção.</p>}
             </div>
             <div className="flex gap-1">
