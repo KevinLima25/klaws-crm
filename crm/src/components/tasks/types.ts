@@ -6,6 +6,48 @@ export type TaskType = "cancelamento" | "indicacao" | "chamado"
 
 export type TaskColumnId = "cancelamentos" | "indicacoes" | "chamados" | "finalizados"
 
+export const FIXED_FRANCHISE_NAME = "CARTAO DE CAMPINAS SUL" as const
+
+export const CANCELLATION_EXTERNAL_FIELDS = {
+  attendantName: "TICKET.atendente_retencao_ativa",
+  memberFullName: "TICKET.nome_do_contato",
+  email: "email",
+  membershipId: "TICKET.id_matricula",
+  mobilePhone: "TICKET.numero_de_telefone_celular",
+  phone: "phone",
+  franchise: "TICKET.franquia_contato_concilia_o",
+} as const
+
+export const CANCELLATION_EXTERNAL_SELECTORS = {
+  attendantName: `[name="${CANCELLATION_EXTERNAL_FIELDS.attendantName}"]`,
+  memberFullName: `[name="${CANCELLATION_EXTERNAL_FIELDS.memberFullName}"]`,
+  email: `[name="${CANCELLATION_EXTERNAL_FIELDS.email}"]`,
+  membershipId: `[name="${CANCELLATION_EXTERNAL_FIELDS.membershipId}"]`,
+  mobilePhone: `[name="${CANCELLATION_EXTERNAL_FIELDS.mobilePhone}"]`,
+  phone: `[name="${CANCELLATION_EXTERNAL_FIELDS.phone}"]`,
+  franchise: `[name="${CANCELLATION_EXTERNAL_FIELDS.franchise}"]`,
+} as const
+
+export type CancellationTaskFormData = {
+  attendantName: string
+  memberFullName: string
+  email: string
+  membershipId: string
+  mobilePhone?: string
+  phone?: string
+  franchise: typeof FIXED_FRANCHISE_NAME
+}
+
+export type ReferralTaskFormData = {
+  referrerName: string
+  referrerCpf: string
+  completedMembershipId: string
+  pixKey: string
+  useCpfAsPixKey: boolean
+  sellerId: string
+  sellerName: string
+}
+
 export type TaskStatus =
   | "Aberta"
   | "Em andamento"
@@ -95,6 +137,8 @@ export type Task = {
   timeline: TaskTimelineItem[]
   comments: TaskComment[]
   automation: TaskAutomation
+  cancellationData?: CancellationTaskFormData
+  referralData?: ReferralTaskFormData
 }
 
 export type TaskColumnDefinition = {

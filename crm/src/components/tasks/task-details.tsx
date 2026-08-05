@@ -56,6 +56,17 @@ export function TaskDetails({ task, role, onClose, onStatusChange }: Props) {
             {task.matricula && <Info label="Matrícula" value={task.matricula} />}
             {task.recipientName && <Info label="Destinatário" value={task.recipientName} />}
             {task.referralCount !== undefined && <Info label="Quantidade" value={`${task.referralCount} indicações`} />}
+            {task.cancellationData && <Info label="Atendente da Franquia" value={task.cancellationData.attendantName} />}
+            {task.cancellationData && <Info label="Nome Completo do Filiado" value={task.cancellationData.memberFullName} />}
+            {task.cancellationData && <Info label="E-mail" value={task.cancellationData.email} />}
+            {task.cancellationData?.mobilePhone && <Info label="Celular do Filiado" value={task.cancellationData.mobilePhone} />}
+            {task.cancellationData?.phone && <Info label="Telefone do Filiado" value={task.cancellationData.phone} />}
+            {task.cancellationData && <Info label="Franquia do Filiado" value={task.cancellationData.franchise} />}
+            {task.referralData && <Info label="Nome de quem indicou" value={task.referralData.referrerName} />}
+            {task.referralData && <Info label="CPF de quem indicou" value={task.referralData.referrerCpf} />}
+            {task.referralData && <Info label="Chave PIX" value={task.referralData.pixKey} />}
+            {task.referralData && <Info label="PIX usa CPF" value={task.referralData.useCpfAsPixKey ? "Sim" : "Não"} />}
+            {task.referralData && <Info label="Nome do vendedor" value={task.referralData.sellerName} />}
             {task.protocol && <Info label="Protocolo fictício" value={task.protocol} />}
             {task.category && <Info label="Categoria" value={task.category} />}
             {task.priority && <Info label="Prioridade" value={task.priority} />}

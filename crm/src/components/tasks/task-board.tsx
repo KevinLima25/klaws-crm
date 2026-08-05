@@ -131,7 +131,7 @@ export function TaskBoard() {
       </div>
 
       <TaskDetails task={selectedTask} role={role} onClose={() => setSelectedTaskId(null)} onStatusChange={handleStatusChange} />
-      <TaskCreateDialog open={createOpen} role={role} onClose={() => setCreateOpen(false)} onCreate={(task) => setTasks((current) => [task, ...current])} />
+      <TaskCreateDialog key={currentUser.name} open={createOpen} role={role} currentUserName={currentUser.name} onClose={() => setCreateOpen(false)} onCreate={(task) => setTasks((current) => [task, ...current])} />
     </div>
   )
 }

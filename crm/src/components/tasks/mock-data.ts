@@ -16,6 +16,13 @@ export const taskRoleDescriptions: Record<TaskRole, string> = {
   admin_financeiro: "Visualização demonstrativa completa, com aprovação, reprovação e auditoria simulada.",
 }
 
+// MOCK TEMPORÁRIO — substituir por consulta de funcionários com cargo de vendedor na integração futura.
+export const mockTaskSellers = [
+  { id: "seller-ana-costa", name: "Ana Costa", role: "vendedor" },
+  { id: "seller-bruno-lima", name: "Bruno Lima", role: "vendedor" },
+  { id: "seller-carla-nunes", name: "Carla Nunes", role: "vendedor" },
+] as const
+
 export const taskColumns: TaskColumnDefinition[] = [
   {
     id: "cancelamentos",
