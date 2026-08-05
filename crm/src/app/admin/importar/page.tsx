@@ -7,9 +7,13 @@ import { PageHeader } from "@/components/page-header"
 import { LoadingState } from "@/components/loading-state"
 
 type ImportResult = {
-  total: number
-  imported: number
-  errors?: string[]
+  success: boolean
+  status: "success" | "unknown" | "error"
+  tipo_detectado?: string
+  arquivo_nome?: string
+  storage_path?: string
+  id_importacao?: string
+  message?: string
 }
 
 export default function ImportarPage() {
@@ -32,11 +36,12 @@ export default function ImportarPage() {
     try {
       const res = await fetch("/api/importar", { method: "POST", body: formData })
       const data = await res.json()
-      if (res.ok) {
+      if (data?.success) {
         setResult(data)
+        setError("")
       } else {
-        setError(data.error || "Erro ao importar")
-        if (data.errors?.length) setError(error + " - " + data.errors.join("; "))
+        setResult(null)
+        setError(data?.message || "Erro ao importar")
       }
     } catch {
       setError("Erro de conexão com o servidor")
@@ -87,25 +92,19 @@ export default function ImportarPage() {
           </div>
         )}
 
-        {result && (
+        {result && result.success && (
           <div className="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
             <div className="flex items-center gap-2 mb-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               <h3 className="font-semibold text-emerald-300">Importação Concluída</h3>
             </div>
             <div className="text-sm text-emerald-200 space-y-1">
-              <p>Total de linhas no arquivo: <strong>{result.total}</strong></p>
-              <p>Registros importados: <strong>{result.imported}</strong></p>
-              <p>Linhas com erro: <strong>{result.errors?.length || 0}</strong></p>
+              <p>Arquivo: <strong>{result.arquivo_nome}</strong></p>
+              <p>Tipo detectado: <strong>{result.tipo_detectado}</strong></p>
+              {result.id_importacao && <p>ID da importação: <strong>{result.id_importacao}</strong></p>}
+              {result.storage_path && <p className="break-all">Caminho no storage: <strong>{result.storage_path}</strong></p>}
+              {result.message && <p>{result.message}</p>}
             </div>
-            {result.errors && result.errors.length > 0 && (
-              <div className="mt-3 text-sm text-rose-300">
-                <p className="font-medium">Erros encontrados:</p>
-                <ul className="list-disc pl-5 mt-1">
-                  {result.errors.map((e, i) => <li key={i}>{e}</li>)}
-                </ul>
-              </div>
-            )}
           </div>
         )}
       </div>

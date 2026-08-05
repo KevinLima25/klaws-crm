@@ -29,7 +29,7 @@ import {
   AlertTriangle,
   Headphones,
   MessageCircle,
-  IdCard,
+  ListTodo,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -137,7 +137,7 @@ export function CrmSidebar() {
           onClick: () => { setChatUnread(false); localStorage.setItem("klaws_chat_read", "true") },
         },
         { href: "/crm/communication", label: "Atendimento", icon: MessageCircle },
-        { href: "/crm/employees", label: "Funcionários", icon: IdCard },
+        { href: "/crm/tasks", label: "Tarefas", icon: ListTodo },
         { href: "/crm/customers", label: "Clientes", icon: Users },
         { href: "/crm/documents", label: "Documentos", icon: FolderGit2 },
         { href: "/crm/clientes/timeline", label: "Timeline", icon: Clock },
