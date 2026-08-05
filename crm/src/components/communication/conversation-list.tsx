@@ -23,6 +23,7 @@ interface Props {
   onConversationsChange(entries: ConversationEntry[]): void
   loading: boolean
   onLoadingChange(loading: boolean): void
+  className?: string
 }
 
 const statusLabel: Record<string, string> = {
@@ -31,7 +32,7 @@ const statusLabel: Record<string, string> = {
   assigned: "Atribuído",
 }
 
-export function ConversationList({ queueId, selectedId, onSelect, conversations, onConversationsChange, loading, onLoadingChange }: Props) {
+export function ConversationList({ queueId, selectedId, onSelect, conversations, onConversationsChange, loading, onLoadingChange, className }: Props) {
   useEffect(() => {
     if (!queueId) {
       onConversationsChange([])
@@ -55,7 +56,7 @@ export function ConversationList({ queueId, selectedId, onSelect, conversations,
   }
 
   return (
-    <section className="border-r border-[#1e2030] bg-[#131520] p-4 flex flex-col gap-2" aria-label="Conversas">
+    <section className={cn("border-r border-[#1e2030] bg-[#131520] p-4 flex flex-col gap-2", className)} aria-label="Conversas">
       <h2 className="mb-2 text-sm font-semibold text-slate-300 uppercase tracking-wider">Conversas</h2>
       {!queueId ? (
         <p className="text-xs text-slate-500">Selecione uma fila.</p>

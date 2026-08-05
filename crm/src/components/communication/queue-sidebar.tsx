@@ -17,9 +17,10 @@ interface Props {
   onQueuesChange(queues: Queue[]): void
   loading: boolean
   onLoadingChange(loading: boolean): void
+  className?: string
 }
 
-export function QueueSidebar({ selectedId, onSelect, queues, onQueuesChange, loading, onLoadingChange }: Props) {
+export function QueueSidebar({ selectedId, onSelect, queues, onQueuesChange, loading, onLoadingChange, className }: Props) {
   useEffect(() => {
     if (queues.length > 0) return
     onLoadingChange(true)
@@ -33,7 +34,7 @@ export function QueueSidebar({ selectedId, onSelect, queues, onQueuesChange, loa
   }, [])
 
   return (
-    <aside className="border-r border-[#1e2030] bg-[#131520] p-4 flex flex-col gap-2" aria-label="Filas de atendimento">
+    <aside className={cn("border-r border-[#1e2030] bg-[#131520] p-4 flex flex-col gap-2", className)} aria-label="Filas de atendimento">
       <h2 className="mb-2 text-sm font-semibold text-slate-300 uppercase tracking-wider">Filas</h2>
       {loading && queues.length === 0 && (
         <div className="flex items-center justify-center py-8">

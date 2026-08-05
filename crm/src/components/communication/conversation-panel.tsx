@@ -36,9 +36,10 @@ interface Conversation {
 interface Props {
   conversationId: string | null
   onConversationsChange?: (entries: unknown[]) => void
+  className?: string
 }
 
-export function ConversationPanel({ conversationId }: Props) {
+export function ConversationPanel({ conversationId, className }: Props) {
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
@@ -131,7 +132,7 @@ export function ConversationPanel({ conversationId }: Props) {
 
   if (!conversationId) {
     return (
-      <section className="grid place-items-center bg-[#131520] p-6">
+      <section className={className ? `grid place-items-center bg-[#131520] p-6 ${className}` : "grid place-items-center bg-[#131520] p-6"}>
         <p className="text-slate-500 text-sm">Selecione uma conversa para iniciar o atendimento.</p>
       </section>
     )
@@ -139,7 +140,7 @@ export function ConversationPanel({ conversationId }: Props) {
 
   if (error && !conversation) {
     return (
-      <section className="flex flex-col items-center justify-center bg-[#131520] p-6 gap-4">
+      <section className={className ? `flex flex-col items-center justify-center bg-[#131520] p-6 gap-4 ${className}` : "flex flex-col items-center justify-center bg-[#131520] p-6 gap-4"}>
         <p className="text-rose-400 text-sm">{error}</p>
         <Button variant="outline" size="sm" onClick={() => setError(null)}>
           Tentar novamente
@@ -150,7 +151,7 @@ export function ConversationPanel({ conversationId }: Props) {
 
   if (!conversation) {
     return (
-      <section className="grid place-items-center bg-[#131520] p-6">
+      <section className={className ? `grid place-items-center bg-[#131520] p-6 ${className}` : "grid place-items-center bg-[#131520] p-6"}>
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
       </section>
     )
@@ -160,7 +161,7 @@ export function ConversationPanel({ conversationId }: Props) {
   const displayName = conversation.contact?.display_name || conversation.contact?.phone_e164 || conversation.contact?.external_contact_id?.slice(0, 12) || "Desconhecido"
 
   return (
-    <section className="flex min-w-0 flex-col bg-[#131520]">
+    <section className={className ? `flex min-w-0 flex-col bg-[#131520] ${className}` : "flex min-w-0 flex-col bg-[#131520]"}>
       {/* Header */}
       <header className="flex items-center justify-between border-b border-[#1e2030] px-4 py-3">
         <div className="flex items-center gap-3">
